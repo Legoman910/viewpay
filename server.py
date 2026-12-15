@@ -2,7 +2,7 @@
 """ViewPay backend v3 — stdlib only. Accounts, per-user balances/payouts, crypto-only withdrawals.
 Run: python3 server.py  (PORT env, default 8000). FIRST registered user becomes admin
 and inherits the legacy posts/earnings/payout info from earlier versions."""
-import hashlib, json, os, re, secrets, sqlite3, time, traceback, urllib.request
+import base64, gzip, hashlib, json, os, re, secrets, sqlite3, threading, time, traceback, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -540,7 +540,60 @@ class H(BaseHTTPRequestHandler):
             self.send_json({"ok":True})
         finally: c.close()
 
+# ---------- free persistence: sync SQLite DB to a private GitHub repo ----------
+GH_TOKEN = os.environ.get("GH_DB_TOKEN","")
+GH_REPO = os.environ.get("GH_DB_REPO","Legoman910/viewpay-db")
+GH_PATH = "viewpay.db.gz.b64"
+def _gh_api(method, path, data=None):
+    req=urllib.request.Request("https://api.github.com"+path,
+        data=json.dumps(data).encode() if data is not None else None, method=method,
+        headers={"Authorization":"Bearer "+GH_TOKEN,"Accept":"application/vnd.github+json",
+                 "Content-Type":"application/json","User-Agent":"viewpay-db-sync"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        b=r.read(); return json.loads(b) if b else {}
+def _local_user_count():
+    try:
+        c=sqlite3.connect(DB); n=c.execute("SELECT COUNT(*) FROM users").fetchone()[0]; c.close(); return n
+    except Exception: return 0
+def restore_from_github():
+    """On boot (ephemeral disk): if remote DB exists and local has no users, restore it."""
+    if not GH_TOKEN: return
+    try:
+        remote=_gh_api("GET", f"/repos/{GH_REPO}/contents/{GH_PATH}")
+        raw=gzip.decompress(base64.b64decode(remote["content"]))
+        if _local_user_count()==0:
+            tmp=DB+".restore"; open(tmp,"wb").write(raw); os.replace(tmp,DB)
+            print("db-sync: restored database from GitHub", flush=True)
+    except Exception as e:
+        print("db-sync: restore skipped:", str(e)[:160], flush=True)
+_last_hash=[None]
+def sync_to_github():
+    if not GH_TOKEN: return
+    try:
+        db().close()  # ensure schema exists before snapshot
+        snap=DB+".snap"  # same dir as DB (writable); /tmp may not be on Android
+        s1=sqlite3.connect(DB); d1=sqlite3.connect(snap); s1.backup(d1); d1.close(); s1.close()
+        data=open(snap,"rb").read(); os.remove(snap)
+        b64=base64.b64encode(gzip.compress(data)).decode()
+        h=hashlib.sha256(b64.encode()).hexdigest()
+        if h==_last_hash[0]: return
+        sha=None
+        try: sha=_gh_api("GET", f"/repos/{GH_REPO}/contents/{GH_PATH}").get("sha")
+        except Exception: pass
+        payload={"message":f"db sync {int(time.time())}","content":b64}
+        if sha: payload["sha"]=sha
+        _gh_api("PUT", f"/repos/{GH_REPO}/contents/{GH_PATH}", payload)
+        _last_hash[0]=h; print("db-sync: pushed snapshot to GitHub", flush=True)
+    except Exception as e:
+        print("db-sync: push failed:", str(e)[:200], flush=True)
+def sync_loop():
+    interval=int(os.environ.get("GH_SYNC_SEC","60"))
+    while True:
+        sync_to_github(); time.sleep(interval)
+
 if __name__=="__main__":
     port=int(os.environ.get("PORT","8000"))
+    restore_from_github()
+    if GH_TOKEN: threading.Thread(target=sync_loop, daemon=True).start()
     print(f"ViewPay v3 (accounts) running at http://0.0.0.0:{port} (db: {DB})")
     ThreadingHTTPServer(("0.0.0.0",port),H).serve_forever()

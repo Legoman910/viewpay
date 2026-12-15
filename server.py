@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ViewPay backend v3 — stdlib only. Accounts, per-user balances/payouts, OnePay auto-pay.
+"""ViewPay backend v3 — stdlib only. Accounts, per-user balances/payouts, crypto-only withdrawals.
 Run: python3 server.py  (PORT env, default 8000). FIRST registered user becomes admin
 and inherits the legacy posts/earnings/payout info from earlier versions."""
 import hashlib, json, os, re, secrets, sqlite3, time, traceback, urllib.request
@@ -12,13 +12,8 @@ MIN_PAYOUT = 0.50
 MAX_BODY = 3_000_000
 SESSION_TTL = 30*24*3600*1000
 TRUST_PROXY = os.environ.get("TRUST_PROXY") == "1"
-ONEPAY_TOKEN = os.environ.get("ONEPAY_TOKEN","")
-ONEPAY_BASE  = os.environ.get("ONEPAY_BASE","https://api.onepay.la")
-ONEPAY_WEBHOOK_SECRET = os.environ.get("ONEPAY_WEBHOOK_SECRET","")
 COINS = {"BTC":"bitcoin","ETH":"ethereum","SOL":"solana","USDT":"tether","LTC":"litecoin","XRP":"ripple"}
-PAYOUT_METHODS = {"paypal","venmo","cashapp","zelle","applepay","googlepay","bank-ach","wire","wise",
-                  "payoneer","revolut","skrill","neteller","western-union","onepay",
-                  "btc","eth","usdt","sol","ltc","xrp"}
+PAYOUT_METHODS = {"btc","eth","usdt","sol","ltc","xrp"}  # crypto only
 WALLET_RE = {
  "BTC":  r'^(bc1[a-z0-9]{25,62}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$',
  "ETH":  r'^0x[a-fA-F0-9]{40}$',
@@ -37,7 +32,6 @@ SEED = [
  ("seed3","30-second dorm/apartment glow-up","Before/after with stuff you already own. No spending required.","Lifestyle","https://picsum.photos/seed/room4/700/420"),
 ]
 _rates_cache, _rates_ts = {}, 0
-_fx_cache, _fx_ts = {}, 0
 _login_hits = {}
 
 def live_rates():
@@ -51,25 +45,6 @@ def live_rates():
         _rates_cache, _rates_ts = out, time.time(); return out, "coingecko"
     except Exception:
         return (_rates_cache or FALLBACK_USD), ("cache" if _rates_cache else "fallback-stale")
-
-def usd_cop_rate():
-    global _fx_cache, _fx_ts
-    if _fx_cache and time.time()-_fx_ts < 300: return _fx_cache["COP"]
-    try:
-        req=urllib.request.Request("https://open.er-api.com/v6/latest/USD", headers={"User-Agent":"ViewPay/3"})
-        with urllib.request.urlopen(req, timeout=6) as r: data=json.loads(r.read())
-        _fx_cache, _fx_ts = data.get("rates",{}), time.time(); return float(_fx_cache["COP"])
-    except Exception:
-        return float(os.environ.get("USD_COP_FALLBACK","4000"))
-
-def onepay_breb_cashout(key, amount_usd, external_id):
-    amount_cop = int(round(amount_usd * usd_cop_rate()))
-    body={"key":key,"amount":amount_cop,"currency":"COP","description":f"ViewPay payout {external_id}","external_id":external_id}
-    req=urllib.request.Request(ONEPAY_BASE.rstrip("/")+"/v1/cashouts/bre-b",
-        data=json.dumps(body).encode(), method="POST",
-        headers={"Authorization":f"Bearer {ONEPAY_TOKEN}","Content-Type":"application/json","x-idempotency":external_id})
-    with urllib.request.urlopen(req, timeout=15) as r: resp=json.loads(r.read() or b"{}")
-    return resp.get("id"), resp.get("status"), amount_cop
 
 def hash_pw(pw, salt=None):
     salt = salt or secrets.token_bytes(16)
@@ -348,19 +323,6 @@ class H(BaseHTTPRequestHandler):
                             if part.startswith("vp_session="): tok=part.split("=",1)[1]
                     if tok: c.execute("DELETE FROM sessions WHERE token_hash=?",(hashlib.sha256(tok.encode()).hexdigest(),)); c.commit()
                 return self.send_json({"ok":True},cookie="vp_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax")
-            if u.path=="/api/webhooks/onepay":
-                if ONEPAY_WEBHOOK_SECRET and self.headers.get("X-OnePay-Signature") != ONEPAY_WEBHOOK_SECRET:
-                    return self.send_json({"error":"bad signature"},401)
-                ext=clean_str(data.get("external_id"),100); pid=clean_str(data.get("id"),100)
-                ev=str(data.get("type") or data.get("status") or "").lower()
-                row=c.execute("SELECT id FROM payouts WHERE external_id=? OR provider_id=?",(ext,pid)).fetchone()
-                if not row: return self.send_json({"error":"unknown payout"},404)
-                if "complet" in ev or "processed" in ev: new="paid"
-                elif "fail" in ev or "reject" in ev or "cancel" in ev: new="failed"
-                elif "process" in ev: new="processing"
-                else: new=None
-                if new: c.execute("UPDATE payouts SET status=?, provider_status=? WHERE id=?",(new,ev,row["id"])); c.commit()
-                return self.send_json({"ok":True,"status":new})
             if u.path=="/api/posts":
                 me=self.require_user(c)
                 if not me: return
@@ -533,22 +495,7 @@ class H(BaseHTTPRequestHandler):
                 else:
                     status=f"requested - send via {method} to {wallet}"
                 external_id=f"VP-{int(time.time()*1000)}-{secrets.token_hex(3)}"
-                provider="onepay.la" if method=="onepay" else None
-                c.execute("INSERT INTO payouts(t,email,amount,status,method,coin,wallet,crypto_amount,provider,external_id,user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                          (int(time.time()*1000),email or wallet,available,status,method,coin,wallet,crypto_amount,provider,external_id,uid))
-                payout_id=c.execute("SELECT last_insert_rowid()").fetchone()[0]; c.commit()
                 provider_id=provider_status=provider_error=None; amount_cop=None
-                if method=="onepay":
-                    if ONEPAY_TOKEN:
-                        try:
-                            provider_id,provider_status,amount_cop=onepay_breb_cashout(wallet, available, external_id)
-                            c.execute("UPDATE payouts SET provider_id=?,provider_status=? WHERE id=?",(provider_id,provider_status,payout_id)); c.commit()
-                        except Exception as e:
-                            provider_error=str(e)[:200]
-                            c.execute("UPDATE payouts SET provider_status=? WHERE id=?",(f"ERROR: {provider_error}",payout_id)); c.commit()
-                    else:
-                        provider_status="not-configured: set ONEPAY_TOKEN to enable auto-pay"
-                        c.execute("UPDATE payouts SET provider_status=? WHERE id=?",(provider_status,payout_id)); c.commit()
                 return self.send_json({"ok":True,"amount":available,"email":email,"method":method,"coin":coin,"crypto_amount":crypto_amount,"wallet":wallet,"provider":provider,"provider_id":provider_id,"provider_status":provider_status,"provider_error":provider_error,"amount_cop":amount_cop,"external_id":external_id})
             self.send_json({"error":"not found"},404)
         finally: c.close()

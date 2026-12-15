@@ -50,21 +50,9 @@ Payout panel now offers **PayPal or Crypto** (BTC, ETH, USDT ERC-20, SOL).
 - Your wallet is remembered per coin in the browser; set `CONFIG.CRYPTO_WALLETS` in
   `index.html` to pre-fill your own receiving addresses.
 
-## OnePay auto-pay (real payouts)
-ViewPay can pay out automatically via **OnePay.la Bre-B cashouts**
-(`POST /v1/cashouts/bre-b`, Colombian pesos). Your `@handle` is an alphanumeric Bre-B key,
-which is exactly what that endpoint sends to.
-
-To enable:
-1. Create/verify a business account at onepay.la and get API keys (test `sk_test_…`, live `sk_live_…`).
-2. Fund the OnePay balance (payouts debit it; no balance = provider error, request stays recorded).
-3. Start the server with the token in the environment (never commit it):
-   `ONEPAY_TOKEN=sk_live_... python3 server.py`
-4. Withdrawals via OnePay then: convert USD→COP at the live rate, POST the cashout with an
-   idempotency key, and store provider id/status. Result shows in the payout panel.
-5. Point OnePay's cashout webhook at `POST /api/webhooks/onepay` so `completed`/`failed`
-   updates the payout (failed releases the balance back). Optionally set
-   `ONEPAY_WEBHOOK_SECRET` and send it as `X-OnePay-Signature` (verify scheme against current docs).
-
-Without `ONEPAY_TOKEN`, OnePay withdrawals are recorded as `not-configured` for manual sending.
-PayPal/crypto withdrawals remain manual/provider-by-provider as before.
+## Crypto payouts (manual send, timer-tracked)
+Withdrawals are crypto-only (BTC, ETH, USDT, SOL, LTC, XRP): the exact crypto amount
+is computed server-side from live rates and recorded against the user's saved wallet.
+The actual send happens from the owner's exchange/wallet; recording the tx hash via
+POST /api/payouts/action (action=send) starts the confirmation timer, and action=confirm
+marks it confirmed. No API secrets are required by the app.

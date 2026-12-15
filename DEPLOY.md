@@ -9,9 +9,8 @@ The app is one Python file + one HTML file, stdlib only (no pip installs).
 4. **Persistence warning:** the free plan's disk is ephemeral — `viewpay.db`
    (users, posts, earnings) resets on redeploy unless you attach a paid disk
    and set `DATA_DIR` to its mount path (see render.yaml comment).
-5. Set secrets in the Render dashboard env vars:
-   - `ONEPAY_TOKEN=sk_live_...` (enables real OnePay auto-pay)
-   - optional `ONEPAY_WEBHOOK_SECRET=...`
+5. No secrets are required. (Payouts are crypto-only and sent manually from a wallet/exchange;
+   see README "Crypto payouts".)
 
 ## Option B — Any Docker host (Railway, Fly.io, a VPS)
     docker build -t viewpay .
@@ -25,6 +24,5 @@ Fine for testing with your own accounts; not for real payouts at scale.
 
 ## After deploying
 1. Open the URL and **create your account first** (first user = admin).
-2. Point OnePay's cashout webhook at `https://YOUR-DOMAIN/api/webhooks/onepay`.
-3. Share post links (`?p=...&src=tiktok`) on social media.
+2. Share post links (`?p=...&src=tiktok`) on social media.
 Health check: `GET /api/health` → `{"ok": true, "service": "viewpay"}`.

@@ -33,6 +33,8 @@ SEED = [
 ]
 _rates_cache, _rates_ts = {}, 0
 _login_hits = {}
+_DB_READY=False
+_INIT_LOCK=threading.Lock()
 
 def live_rates():
     global _rates_cache, _rates_ts
@@ -55,30 +57,35 @@ def check_pw(pw, salt_hex, expected):
 def db():
     c = sqlite3.connect(DB, timeout=30); c.row_factory = sqlite3.Row
     c.execute("PRAGMA journal_mode=WAL"); c.execute("PRAGMA busy_timeout=30000")
-    c.executescript("""
-    CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY,title TEXT,description TEXT,cat TEXT,img TEXT,views INT DEFAULT 0,earned REAL DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,t INT,postId TEXT,title TEXT,cat TEXT,rate REAL,src TEXT DEFAULT 'direct');
-    CREATE TABLE IF NOT EXISTS payouts(id INTEGER PRIMARY KEY AUTOINCREMENT,t INT,email TEXT,amount REAL,status TEXT);
-    CREATE TABLE IF NOT EXISTS hits(postId TEXT,ip TEXT,t INT,PRIMARY KEY(postId,ip));
-    CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT,updated INT);
-    CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT UNIQUE,email TEXT UNIQUE,pass_salt TEXT,pass_hash TEXT,is_admin INT DEFAULT 0,created INT);
-    CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id INT,expires INT);
-    CREATE TABLE IF NOT EXISTS likes(user_id INT,post_id TEXT,created INT,PRIMARY KEY(user_id,post_id));
-    CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY AUTOINCREMENT,post_id TEXT,user_id INT,body TEXT,created INT);
-    CREATE TABLE IF NOT EXISTS follows(follower_id INT,followee_id INT,created INT,PRIMARY KEY(follower_id,followee_id));
-    CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INT,type TEXT,text TEXT,post_id TEXT,is_read INT DEFAULT 0,created INT);
-    """)
-    def addcol(table,col,typ):
-        cols=[r[1] for r in c.execute(f"PRAGMA table_info({table})")]
-        if col not in cols: c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
-    addcol("events","src","TEXT DEFAULT 'direct'"); addcol("events","user_id","INT")
-    addcol("posts","owner_id","INT"); addcol("posts","kind","TEXT DEFAULT 'image'")
-    for col,typ in [("method","TEXT DEFAULT 'paypal'"),("coin","TEXT"),("wallet","TEXT"),("crypto_amount","REAL"),
-                    ("provider","TEXT"),("provider_id","TEXT"),("provider_status","TEXT"),("external_id","TEXT"),("user_id","INT"),
-                    ("tx_hash","TEXT"),("sent_at","INT"),("confirmed_at","INT"),("eta_sec","INT")]:
-        addcol("payouts",col,typ)
-    if c.execute("SELECT COUNT(*) FROM posts").fetchone()[0] == 0:
-        c.executemany("INSERT INTO posts(id,title,description,cat,img) VALUES(?,?,?,?,?)", SEED); c.commit()
+    global _DB_READY
+    if not _DB_READY:
+        with _INIT_LOCK:
+            if not _DB_READY:
+                c.executescript("""
+                CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY,title TEXT,description TEXT,cat TEXT,img TEXT,views INT DEFAULT 0,earned REAL DEFAULT 0);
+                CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,t INT,postId TEXT,title TEXT,cat TEXT,rate REAL,src TEXT DEFAULT 'direct');
+                CREATE TABLE IF NOT EXISTS payouts(id INTEGER PRIMARY KEY AUTOINCREMENT,t INT,email TEXT,amount REAL,status TEXT);
+                CREATE TABLE IF NOT EXISTS hits(postId TEXT,ip TEXT,t INT,PRIMARY KEY(postId,ip));
+                CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT,updated INT);
+                CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT UNIQUE,email TEXT UNIQUE,pass_salt TEXT,pass_hash TEXT,is_admin INT DEFAULT 0,created INT);
+                CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id INT,expires INT);
+                CREATE TABLE IF NOT EXISTS likes(user_id INT,post_id TEXT,created INT,PRIMARY KEY(user_id,post_id));
+                CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY AUTOINCREMENT,post_id TEXT,user_id INT,body TEXT,created INT);
+                CREATE TABLE IF NOT EXISTS follows(follower_id INT,followee_id INT,created INT,PRIMARY KEY(follower_id,followee_id));
+                CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INT,type TEXT,text TEXT,post_id TEXT,is_read INT DEFAULT 0,created INT);
+                """)
+                def addcol(table,col,typ):
+                    cols=[r[1] for r in c.execute(f"PRAGMA table_info({table})")]
+                    if col not in cols: c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+                addcol("events","src","TEXT DEFAULT 'direct'"); addcol("events","user_id","INT")
+                addcol("posts","owner_id","INT"); addcol("posts","kind","TEXT DEFAULT 'image'")
+                for col,typ in [("method","TEXT DEFAULT 'paypal'"),("coin","TEXT"),("wallet","TEXT"),("crypto_amount","REAL"),
+                                ("provider","TEXT"),("provider_id","TEXT"),("provider_status","TEXT"),("external_id","TEXT"),("user_id","INT"),
+                                ("tx_hash","TEXT"),("sent_at","INT"),("confirmed_at","INT"),("eta_sec","INT")]:
+                    addcol("payouts",col,typ)
+                if c.execute("SELECT COUNT(*) FROM posts").fetchone()[0] == 0:
+                    c.executemany("INSERT INTO posts(id,title,description,cat,img) VALUES(?,?,?,?,?)", SEED); c.commit()
+                _DB_READY=True
     c.execute("INSERT OR IGNORE INTO posts(id,title,description,cat,img,kind) VALUES(?,?,?,?,?,?)",
               ("seed4","Sample video — watch 65% to earn","A sample video post. On other people's posts, your view only counts (and pays the creator) after 65% watched or 10 seconds played.","Comedy","https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4","video"))
     c.execute("UPDATE posts SET img=? WHERE id='seed4' AND (img IS NULL OR img LIKE '%storage.googleapis.com%')", ("https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4",))
@@ -305,8 +312,9 @@ class H(BaseHTTPRequestHandler):
                     if len(pw)<8: return self.send_json({"error":"password must be at least 8 characters"},400)
                     if c.execute("SELECT 1 FROM users WHERE lower(username)=lower(?) OR lower(email)=lower(?)",(username,email)).fetchone():
                         return self.send_json({"error":"username or email already taken"},400)
-                    salt,h=hash_pw(pw); is_first=c.execute("SELECT COUNT(*) FROM users").fetchone()[0]==0
+                    salt,h=hash_pw(pw)
                     c.execute("BEGIN IMMEDIATE")
+                    is_first=c.execute("SELECT COUNT(*) FROM users").fetchone()[0]==0
                     try:
                         c.execute("INSERT INTO users(username,email,pass_salt,pass_hash,is_admin,created) VALUES(?,?,?,?,?,?)",
                                   (username,email,salt,h,1 if is_first else 0,now))
@@ -495,12 +503,13 @@ class H(BaseHTTPRequestHandler):
                     if not wallet:
                         return self.send_json({"error":f"add your {method} info in the Ways to Pay section first"},400)
                     email=email or wallet
+                prices_txn=live_rates()[0] if coin else {}
                 c.execute("BEGIN IMMEDIATE")
                 available=self.available_for(c,uid)
                 if available<MIN_PAYOUT:
                     c.rollback(); return self.send_json({"error":f"need {MIN_PAYOUT-available:.2f} more"},400)
                 if coin:
-                    prices,_src=live_rates(); crypto_amount=round(available/prices[coin],8)
+                    crypto_amount=round(available/prices_txn[coin],8)
                     status=f"requested - send {crypto_amount} {coin} to wallet"
                 else:
                     status=f"requested - send via {method} to {wallet}"
@@ -536,7 +545,9 @@ class H(BaseHTTPRequestHandler):
             if row["owner_id"]!=me["id"] and not me["is_admin"]:
                 return self.send_json({"error":"only the post owner (or admin) can delete this"},403)
             c.execute("DELETE FROM posts WHERE id=?",(pid,))
-            c.execute("DELETE FROM hits WHERE postId=?",(pid,)); c.commit()
+            c.execute("DELETE FROM hits WHERE postId=?",(pid,))
+            c.execute("DELETE FROM likes WHERE post_id=?",(pid,))
+            c.execute("DELETE FROM comments WHERE post_id=?",(pid,)); c.commit()
             self.send_json({"ok":True})
         finally: c.close()
 

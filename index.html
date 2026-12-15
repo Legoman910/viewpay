@@ -439,7 +439,9 @@ async function doAuth(){
       await api('/api/auth/login',{method:'POST', body:JSON.stringify({identifier:$('aUsername').value.trim(), password:pw})});
       toast('👋 Welcome back!');
     }
-    $('aPassword').value=''; closeAuth(); await loadAuth(); await loadPayInfo(); await refresh();
+    $('aPassword').value=''; closeAuth();
+    document.body.classList.remove('public-mode'); const pp=$('publicPost'); if(pp) pp.style.display='none';
+    await loadAuth(); await loadPayInfo(); await refresh();
   }catch(e){ $('authErr').textContent='❌ '+e.message; }
 }
 async function logout(){ try{ await api('/api/auth/logout',{method:'POST', body:'{}'}); }catch(e){} currentUser=null; paySettings={}; updateAuthUI(); await refresh(); toast('👋 Logged out'); }
@@ -563,11 +565,11 @@ function renderGoal(){
   const today=+stats.today||0, pct=Math.min(100, today/goal*100);
   $('goalBar').style.width=pct+'%';
   $('goalText').textContent=`${money(today)} of ${money(goal)} today (${pct.toFixed(0)}%)`;
-  const perDay={}; daily.forEach(d=>{ perDay[d.day]=+d.earned||0; });  // full history from /api/daily
-  const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  let streak=0; const cursor=new Date();
-  if((perDay[key(cursor)]||0) < goal) cursor.setDate(cursor.getDate()-1);
-  while((perDay[key(cursor)]||0) >= goal){ streak++; cursor.setDate(cursor.getDate()-1); }
+  const perDay={}; daily.forEach(d=>{ perDay[d.day]=+d.earned||0; });  // full history from /api/daily (server-day keys)
+  const shiftDay=(k,delta)=>{ const d=new Date(k+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+delta); return d.toISOString().slice(0,10); };
+  const todayUTC=new Date().toISOString().slice(0,10), yestUTC=shiftDay(todayUTC,-1);
+  let streak=0, cursorKey=(perDay[todayUTC]>=goal)?todayUTC:((perDay[yestUTC]>=goal)?yestUTC:null);
+  while(cursorKey && (perDay[cursorKey]||0) >= goal){ streak++; cursorKey=shiftDay(cursorKey,-1); }
   $('streakText').textContent=`🔥 ${streak}-day streak`;
   $('goalHint').textContent = today>=goal ? '🎉 Goal smashed — raise it when you\'re ready.' : `Need ${money(goal-today)} more today — share your top earner.`;
 }
@@ -578,8 +580,11 @@ function renderAnalytics(){
   const ICON={tiktok:'🎵 TikTok',instagram:'📸 Instagram',facebook:'👍 Facebook',youtube:'▶️ YouTube',x:'𝕏 X',whatsapp:'💬 WhatsApp',reddit:'👽 Reddit',direct:'🔗 Direct',other:'🔗 Other'};
   // --- 14-day chart (fill missing days with zeros) ---
   const byDay={}; (analytics.daily||[]).forEach(d=>{ byDay[d.day]=d; });
-  const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  const days=[]; for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const k=key(d); days.push({k, label:d.toLocaleDateString(undefined,{weekday:'narrow'}), num:d.getDate(), earned:+(byDay[k]?.earned||0), views:+(byDay[k]?.views||0)}); }
+  const shiftDay=(k,delta)=>{ const d=new Date(k+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+delta); return d.toISOString().slice(0,10); };
+  const todayUTC=new Date().toISOString().slice(0,10);
+  const lastDay=(analytics.daily&&analytics.daily.length)?analytics.daily[analytics.daily.length-1].day:todayUTC;
+  const endDay=lastDay>todayUTC?lastDay:todayUTC;
+  const days=[]; for(let i=13;i>=0;i--){ const k=shiftDay(endDay,-i); const dt=new Date(k+'T12:00:00Z'); days.push({k, label:dt.toLocaleDateString(undefined,{weekday:'narrow',timeZone:'UTC'}), num:dt.getUTCDate(), earned:+(byDay[k]?.earned||0), views:+(byDay[k]?.views||0)}); }
   const max=Math.max(...days.map(d=>d.earned),0.01), any=days.some(d=>d.earned>0);
   chart.innerHTML = days.map(d=>`
     <div title="${d.k}: ${money(d.earned)} (${d.views} views)" style="flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
@@ -967,7 +972,7 @@ function enterPublicMode(p,src){
     pubLast=v.currentTime;
     if(!pubCounted && pubPost){ const pct=v.duration?v.currentTime/v.duration*100:0;
       $('pubWatchHint').textContent=`▶ Watched ${Math.round(pct)}% • ${Math.floor(pubPlayed)}s played — paid view counts at 65% or 10s`;
-      if(pct>=65 || pubPlayed>=10) pubCountView();
+      if((pct>=65 && pubPlayed>=5) || pubPlayed>=10) pubCountView();
     }
   });
 })();
@@ -980,7 +985,7 @@ function enterPublicMode(p,src){
     if(watchState.playing && watchState.last!=null){ const d=v.currentTime-watchState.last; if(d>0&&d<2) watchState.played+=d; }
     watchState.last=v.currentTime; updateWatchHint();
     const pct=v.duration ? v.currentTime/v.duration*100 : 0;
-    if(watchState.id && !watchState.counted && (pct>=65 || watchState.played>=10)) onWatchThreshold();
+    if(watchState.id && !watchState.counted && ((pct>=65 && watchState.played>=5) || watchState.played>=10)) onWatchThreshold();
   });
 })();
 /* ============ INIT ============ */

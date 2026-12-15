@@ -221,6 +221,12 @@ code{background:var(--card2);padding:2px 6px;border-radius:6px}
     </div>
   </section>
 
+  <section id="trending" class="dash" style="display:none">
+    <h2>🔥 Trending this week</h2>
+    <p class="sub">Most-watched posts from the last 7 days, across all creators.</p>
+    <div id="trendingGrid" style="display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch"></div>
+  </section>
+
   <section id="feed" class="dash">
     <h2>🔥 Your feed</h2><p class="sub">Tap a post to view it (that click is what pays you when it comes from your shared link). Use <b>Copy link</b> to share.</p>
     <div class="grid" id="grid"></div>
@@ -510,7 +516,7 @@ function renderLedger(){
   $('ledger').innerHTML = events.slice(0,50).map(e=>`<tr><td>${new Date(+e.t).toLocaleTimeString()}</td><td>${esc(e.title)}</td><td>${esc(e.cat)}</td><td>${money(e.rate)}</td><td style="color:var(--acc);font-weight:700">+${money(e.rate)}</td></tr>`).join('');
 }
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function renderAll(){ renderStats(); renderFeed(); renderLedger(); renderTop(); renderSources(); renderGoal(); updateCryptoEst(); renderPayouts(); renderAnalytics(); }
+function renderAll(){ renderStats(); renderFeed(); renderTrending(); renderLedger(); renderTop(); renderSources(); renderGoal(); updateCryptoEst(); renderPayouts(); renderAnalytics(); }
 function fmtETA(sec){
   sec=Math.max(0,Math.round(sec));
   const m=Math.floor(sec/60), s=sec%60;
@@ -627,6 +633,25 @@ function renderAnalytics(){
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${srcs||'<span style="color:var(--muted);font-size:14px">No views yet</span>'}</div>
     </div>`;
   }).join('');
+}
+function renderTrending(){
+  const sec=$('trending'), grid=$('trendingGrid'); if(!sec||!grid) return;
+  const ranked=[...posts].sort((a,b)=>((b.views_7d||0)-(a.views_7d||0)) || ((b.views||0)-(a.views||0))).slice(0,5);
+  const anyWeek=ranked.some(p=>(p.views_7d||0)>0);
+  if(!ranked.length || !ranked.some(p=>(p.views||0)>0)){ sec.style.display='none'; return; }
+  sec.style.display='';
+  grid.innerHTML=ranked.map((p,i)=>`
+    <div class="post" style="min-width:230px;max-width:230px;flex:none">
+      ${p.kind==='video'
+        ? `<div style="position:relative"><video src="${esc(p.img)}" poster="https://picsum.photos/seed/${p.id}/700/420" muted playsinline preload="metadata"></video><span style="position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.75);color:#fff;font-weight:800;font-size:15px;padding:5px 10px;border-radius:999px">▶ VIDEO</span></div>`
+        : `<img src="${esc(p.img)}" alt="" loading="lazy" onerror="imgFallback(this,'${p.id}')">`}
+      <div class="pbody">
+        <div style="font-size:14px;font-weight:900;color:var(--gold)">#${i+1} ${anyWeek&&p.views_7d?'🔥 '+p.views_7d+' views this week':'👀 '+p.views+' views'}</div>
+        <div class="ptitle" style="font-size:16px">${esc(p.title)}</div>
+        <div class="pmeta"><span>by @${esc(p.owner||'owner')}</span><span class="earn">${money(p.earned)}</span></div>
+        <button class="btn sm" onclick="viewPost('${p.id}')">View</button>
+      </div>
+    </div>`).join('');
 }
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',3000); }
 /* ============ CORE ============ */

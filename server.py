@@ -78,7 +78,8 @@ def db():
                     cols=[r[1] for r in c.execute(f"PRAGMA table_info({table})")]
                     if col not in cols: c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
                 addcol("events","src","TEXT DEFAULT 'direct'"); addcol("events","user_id","INT")
-                addcol("posts","owner_id","INT"); addcol("posts","kind","TEXT DEFAULT 'image'")
+                addcol("posts","owner_id","INT"); addcol("posts","kind","TEXT DEFAULT 'image'"); addcol("posts","created","INT")
+                c.execute("UPDATE posts SET created=? WHERE created IS NULL",(int(time.time()*1000),))
                 for col,typ in [("method","TEXT DEFAULT 'paypal'"),("coin","TEXT"),("wallet","TEXT"),("crypto_amount","REAL"),
                                 ("provider","TEXT"),("provider_id","TEXT"),("provider_status","TEXT"),("external_id","TEXT"),("user_id","INT"),
                                 ("tx_hash","TEXT"),("sent_at","INT"),("confirmed_at","INT"),("eta_sec","INT")]:
@@ -190,10 +191,11 @@ class H(BaseHTTPRequestHandler):
                 me=self.current_user(c); myid=me["id"] if me else 0
                 rows=[dict(r) for r in c.execute(
                     """SELECT p.*, COALESCE(u.username,'owner') AS owner,
+                       (SELECT COUNT(*) FROM events WHERE postId=p.id AND t>=?) AS views_7d,
                        (SELECT COUNT(*) FROM likes WHERE post_id=p.id) AS likes_count,
                        (SELECT COUNT(*) FROM comments WHERE post_id=p.id) AS comments_count,
                        EXISTS(SELECT 1 FROM likes WHERE post_id=p.id AND user_id=?) AS liked_by_me
-                       FROM posts p LEFT JOIN users u ON u.id=p.owner_id ORDER BY p.rowid DESC""",(myid,))]
+                       FROM posts p LEFT JOIN users u ON u.id=p.owner_id ORDER BY p.rowid DESC""",(int(time.time()*1000)-7*86400*1000,myid))]
                 qq=q.get("q",[""])[0].lower()
                 if qq: rows=[r for r in rows if qq in (r["title"]+" "+(r["description"] or "")+" "+r["cat"]+" "+r["owner"]).lower()]
                 return self.send_json(rows)
@@ -357,8 +359,8 @@ class H(BaseHTTPRequestHandler):
                     pid="p"+secrets.token_hex(5)+str(int(time.time()))[-4:]
                     try:
                         c.execute("BEGIN IMMEDIATE")
-                        c.execute("INSERT INTO posts(id,title,description,cat,img,owner_id,kind) VALUES(?,?,?,?,?,?,?)",
-                                  (pid,title,clean_str(data.get("description"),500),cat,img or f"https://picsum.photos/seed/{pid}/700/420",me["id"],kind))
+                        c.execute("INSERT INTO posts(id,title,description,cat,img,owner_id,kind,created) VALUES(?,?,?,?,?,?,?,?)",
+                                  (pid,title,clean_str(data.get("description"),500),cat,img or f"https://picsum.photos/seed/{pid}/700/420",me["id"],kind,int(time.time()*1000)))
                         c.commit(); break
                     except sqlite3.IntegrityError: c.rollback()
                 else: return self.send_json({"error":"could not allocate post id"},500)

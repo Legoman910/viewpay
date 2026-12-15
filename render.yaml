@@ -9,9 +9,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.0"
-# For a persistent database on Render, attach a:
-//
-//   - 1GB disk mounted at /var/data, then set env var DATA_DIR=/var/data
-//
-// (free plan disks are not available on every account; without it the
-//  SQLite file resets on redeploy — posts/users would be lost on redeploy.)
+# For a persistent database on Render, attach a 1GB persistent disk
+# mounted at /var/data, then set env var DATA_DIR=/var/data.
+# (Free-plan disks are not available on every account; without a disk
+# the SQLite file resets on redeploy, so posts/users would be lost.)

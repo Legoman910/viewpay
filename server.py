@@ -82,7 +82,17 @@ def db():
     c.execute("INSERT OR IGNORE INTO posts(id,title,description,cat,img,kind) VALUES(?,?,?,?,?,?)",
               ("seed4","Sample video — watch 65% to earn","A sample video post. On other people's posts, your view only counts (and pays the creator) after 65% watched or 10 seconds played.","Comedy","https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4","video"))
     c.execute("UPDATE posts SET img=? WHERE id='seed4' AND (img IS NULL OR img LIKE '%storage.googleapis.com%')", ("https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4",))
-    c.execute("UPDATE posts SET owner_id=(SELECT MIN(id) FROM users) WHERE id='seed4' AND owner_id IS NULL")
+    c.execute("""INSERT OR IGNORE INTO posts(id,title,description,cat,img,kind) VALUES(?,?,?,?,?,?)""",
+              ("seed5","Welcome to ViewPay 🚀","This is your live site. Tap Share Kit on any post, paste the link on TikTok/IG/Facebook, and every view pays you. Set your crypto wallet under Crypto Ways to Pay.","Lifestyle","https://picsum.photos/seed/welcome9/700/420","image"))
+    c.execute("UPDATE posts SET owner_id=(SELECT MIN(id) FROM users) WHERE id IN ('seed4','seed5') AND owner_id IS NULL")
+    _bw=os.environ.get("BTC_WALLET","").strip()  # set from owner's existing local wallet; absence = no-op
+    if _bw:
+        _adm=c.execute("SELECT id FROM users WHERE is_admin=1 ORDER BY id LIMIT 1").fetchone()
+        if _adm:
+            _now=int(time.time()*1000)
+            for _k,_v in [(f"{_adm[0]}:wallet_BTC",_bw),(f"{_adm[0]}:account_btc",_bw)]:
+                c.execute("INSERT OR IGNORE INTO settings(k,v,updated) VALUES(?,?,?)",(_k,_v,_now))
+            c.commit()
     c.commit()
     return c
 

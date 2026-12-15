@@ -561,8 +561,9 @@ def restore_from_github():
     try:
         # contents API returns empty "content" for files >1MB: use its signed download_url
         meta=_gh_api("GET", f"/repos/{GH_REPO}/contents/{GH_PATH}")
-        with urllib.request.urlopen(meta["download_url"], timeout=60) as r: encoded=r.read()
-        raw=gzip.decompress(base64.b64decode(encoded))
+        with urllib.request.urlopen(meta["download_url"], timeout=60) as r: blob=r.read()
+        try: raw=gzip.decompress(blob)  # repo file stores raw gzip (contents API decodes our b64 on PUT)
+        except Exception: raw=gzip.decompress(base64.b64decode(blob))
         if not raw.startswith(b"SQLite format 3\x00"): raise ValueError("downloaded snapshot is not a SQLite database")
         if _local_user_count()==0:
             tmp=DB+".restore"; open(tmp,"wb").write(raw); os.replace(tmp,DB)

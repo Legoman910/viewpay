@@ -495,7 +495,7 @@ class H(BaseHTTPRequestHandler):
                 else:
                     status=f"requested - send via {method} to {wallet}"
                 external_id=f"VP-{int(time.time()*1000)}-{secrets.token_hex(3)}"
-                provider_id=provider_status=provider_error=None; amount_cop=None
+                provider=None; provider_id=provider_status=provider_error=None; amount_cop=None
                 return self.send_json({"ok":True,"amount":available,"email":email,"method":method,"coin":coin,"crypto_amount":crypto_amount,"wallet":wallet,"provider":provider,"provider_id":provider_id,"provider_status":provider_status,"provider_error":provider_error,"amount_cop":amount_cop,"external_id":external_id})
             self.send_json({"error":"not found"},404)
         finally: c.close()

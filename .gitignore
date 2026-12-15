@@ -1,0 +1,5 @@
+viewpay.db
+viewpay.db-wal
+viewpay.db-shm
+server.log
+__pycache__/

@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050914">
+<title>ViewPay — Post it. Share it. Get paid per view.</title>
+<meta name="description" content="Post content, share your link on social media, and earn for every view.">
+<style>
+:root{--bg:#050914;--card:#0e1830;--card2:#172747;--line:#2b3f68;--text:#ffffff;--muted:#dbe6fa;--acc:#22c55e;--acc2:#38bdf8;--gold:#ffb020;--pink:#f472b6;--violet:#a78bfa;--r:16px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 15% -5%,rgba(56,189,248,.22),transparent 60%),radial-gradient(800px 500px at 90% 0%,rgba(34,197,94,.18),transparent 55%),radial-gradient(700px 600px at 50% 110%,rgba(167,139,250,.14),transparent 60%),var(--bg);color:var(--text);line-height:1.65;font-size:17px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+header{position:sticky;top:0;z-index:30;background:rgba(5,9,20,.92);backdrop-filter:blur(10px);border-bottom:2px solid var(--line)}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:12px 0;gap:10px;flex-wrap:wrap}
+.logo{font-size:24px;font-weight:900}.logo span{color:var(--acc)}
+.links{display:flex;gap:20px;color:var(--muted);font-size:15px;font-weight:600}
+.links a{padding:6px 2px}.links a:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#4ade80,#16a34a);color:#04150a;font-weight:800;padding:13px 20px;border-radius:12px;border:0;cursor:pointer;font-size:16px;text-align:center;min-height:48px;box-shadow:0 4px 18px rgba(34,197,94,.35)}
+.btn:active{transform:scale(.98)} .btn:hover{filter:brightness(1.12)}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--text);border:1.5px solid var(--line);box-shadow:none}
+.btn.gold{background:linear-gradient(135deg,#ffd166,#ff9500);color:#1a1200;box-shadow:0 4px 18px rgba(255,176,32,.35)}
+.btn.sm{padding:10px 14px;font-size:14px;min-height:44px;border-radius:10px}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.hero{padding:46px 0 8px;text-align:center}
+.badge{display:inline-block;background:rgba(34,197,94,.16);border:1.5px solid #22c55e;color:#7bf1a8;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:800;margin-bottom:16px}
+.hero h1{font-size:clamp(34px,7vw,56px);line-height:1.1;letter-spacing:-1px}
+.hero h1 em{background:linear-gradient(90deg,#4ade80,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent;font-style:normal}
+.hero p{color:var(--muted);max-width:660px;margin:16px auto 22px;font-size:18px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}
+.step{background:linear-gradient(160deg,var(--card2),var(--card));border:1.5px solid var(--line);border-radius:var(--r);padding:20px;text-align:left}
+.step b{font-size:28px}.step h3{margin:6px 0;font-size:19px}.step p{color:var(--muted);font-size:15px}
+section{padding:30px 0} h2{font-size:30px;margin-bottom:6px;letter-spacing:-.5px}.sub{color:var(--muted);margin-bottom:20px;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:linear-gradient(160deg,var(--card2),var(--card));border:1.5px solid var(--line);border-radius:var(--r);padding:18px}
+.stat span{color:var(--muted);font-size:15px;font-weight:700;display:block;text-transform:uppercase;letter-spacing:.4px}
+.stat b{font-size:30px;line-height:1.2}.stat .green{color:#4ade80}
+.panel{background:linear-gradient(165deg,var(--card2),var(--card));border:1.5px solid var(--line);border-radius:var(--r);padding:24px}
+label{display:block;font-size:15px;color:#e8eefc;font-weight:800;margin:14px 0 5px}
+input,textarea,select{width:100%;background:#070d1d;border:1.5px solid var(--line);color:var(--text);padding:13px;border-radius:12px;font-size:16px;font-family:inherit;min-height:50px}
+textarea{min-height:auto}
+input::placeholder,textarea::placeholder{color:#c3d4f2}
+.btn:disabled{opacity:.6;cursor:wait}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.rate{background:rgba(34,197,94,.14);border:1.5px solid #22c55e;color:#a7f3c5;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:18px}
+.post{background:linear-gradient(165deg,var(--card2),#0c1528);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.post img,.post video{width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;display:block;background:#000}
+.pbody{padding:18px;display:flex;flex-direction:column;gap:7px;flex:1}
+.ptitle{font-size:19px;font-weight:800;line-height:1.35}
+.pdesc{color:var(--muted);font-size:16px;flex:1}
+.pmeta{display:flex;justify-content:space-between;gap:8px;font-size:15px;color:var(--muted);font-weight:700}
+.earn{color:#4ade80;font-weight:800}
+.prow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.prow .btn{flex:1}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:540px}
+th{text-align:left;color:#eef3ff;padding:10px 8px;border-bottom:2px solid var(--line);font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+td{padding:11px 8px;border-bottom:1px solid var(--line)}
+.adslot{border:2px dashed var(--gold);border-radius:var(--r);padding:26px 18px;text-align:center;color:#f3e9d2;background:rgba(255,176,32,.10);font-size:16px}
+.adslot b{color:var(--gold);font-size:17px}
+.bar{height:14px;background:#070d1d;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#4ade80,#38bdf8);transition:width .4s}
+.modal{display:none;position:fixed;inset:0;background:rgba(2,4,10,.85);z-index:50;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.mbox{background:linear-gradient(165deg,var(--card2),#0c1528);border:1.5px solid var(--line);border-radius:18px;max-width:680px;width:100%;max-height:92vh;overflow-y:auto}
+.mbox>img,.mbox>video{width:100%;max-height:340px;object-fit:cover;display:block;background:#000}
+#mQr{width:110px;height:110px;object-fit:contain;flex:none;border-radius:10px;background:#fff;padding:6px}
+.mpad{padding:22px}
+.toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#fff;color:#111;font-weight:700;padding:13px 20px;border-radius:999px;display:none;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:92vw;text-align:center;font-size:15px}
+footer{border-top:2px solid var(--line);padding:30px 0 calc(30px + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:15px;font-weight:600}
+code{background:var(--card2);padding:2px 6px;border-radius:6px}
+@media(max-width:760px){
+  body{font-size:16.5px}
+  .wrap{padding:0 14px}
+  .nav{gap:8px}
+  .links{order:3;width:100%;overflow-x:auto;white-space:nowrap;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+  .links a{flex:none}
+  .hero{padding-top:30px}
+  .hero p{font-size:17px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stat b{font-size:25px}
+  .steps{grid-template-columns:1fr}
+  .two{grid-template-columns:1fr}
+  .panel{padding:18px}
+  .prow{display:grid;grid-template-columns:1fr 1fr}
+  .prow .btn{width:100%}
+  .modal{padding:0;align-items:stretch}
+  .mbox{max-height:100dvh;height:100dvh;border-radius:0;border:0}
+  section{padding:22px 0}
+  h2{font-size:26px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.public-mode .dash{display:none!important}
+.public-mode .navlinks{display:none!important}
+#publicPost{max-width:660px;margin:0 auto}
+#pubImg,#pubVideo{width:100%;border-radius:16px;background:#000;display:block}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<!--
+  OWNER SETUP — edit CONFIG in the script below:
+  • ADSENSE_CLIENT : your Google AdSense publisher ID (e.g. "ca-pub-1234...") — real ad revenue
+  • PAYPAL_EMAIL   : where payouts go (displayed on the Withdraw button)
+  • Per-view rates are set per category in RATES. Tune them to your real CPM.
+  Counts/earnings live in the server.py SQLite backend (cross-device).
+  Only small UI prefs (daily goal) use localStorage.
+-->
+<header><div class="wrap nav">
+  <div class="logo">View<span>Pay</span> 💸</div>
+  <nav class="links"><a href="#create">Create post</a><a href="#feed">Feed</a><a href="#analytics">Analytics</a><a href="#earnings">Earnings</a><a href="#how">How it pays</a></nav>
+  <span id="authBtns" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span id="authUserLabel" style="font-weight:800;font-size:15px"></span>
+    <button class="btn ghost sm" id="loginBtn" onclick="openAuth('login')">Log in</button>
+    <button class="btn sm" id="signupBtn" onclick="openAuth('signup')">Sign up</button>
+    <button class="btn ghost sm" id="logoutBtn" style="display:none" onclick="logout()">Log out</button>
+    <button class="btn ghost sm" id="bellBtn" style="display:none;position:relative" onclick="toggleNotifs()">🔔<span id="notifBadge" style="display:none;position:absolute;top:-7px;right:-7px;background:#ef4444;color:#fff;font-size:12px;font-weight:900;min-width:22px;height:22px;border-radius:999px;align-items:center;justify-content:center;padding:0 5px">0</span></button>
+    <button class="btn sm" onclick="document.getElementById('create').scrollIntoView({behavior:'smooth'})">+ New post</button>
+  </span>
+</div></header>
+
+<div class="wrap">
+  <section id="publicPost" style="display:none;padding-top:14px">
+    <div style="text-align:center;margin-bottom:12px"><span class="badge">🔥 Shared with you via ViewPay</span></div>
+    <img id="pubImg" alt="" style="display:none">
+    <video id="pubVideo" controls playsinline muted preload="metadata" style="display:none"></video>
+    <p id="pubWatchHint" style="display:none;color:#7bf1a8;font-weight:700;font-size:15px;margin-top:8px"></p>
+    <h1 id="pubTitle" style="font-size:26px;margin-top:14px;line-height:1.3"></h1>
+    <p id="pubMeta" style="color:var(--muted);font-size:15px;margin-top:6px"></p>
+    <p id="pubDesc" style="margin-top:10px;font-size:17px"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn sm" id="pubLikeBtn" onclick="pubLike()">🤍 Like</button>
+      <button class="btn ghost sm" id="pubProfileBtn">👤 Visit creator</button>
+      <button class="btn gold sm" style="flex:1" onclick="openAuth('signup')">💸 Create posts & earn per view</button>
+    </div>
+    <h3 style="margin:22px 0 8px">💬 Comments</h3>
+    <div id="pubComments"><p style="color:var(--muted)">Loading comments…</p></div>
+    <button class="btn ghost" style="width:100%;margin-top:14px" onclick="openAuth('login')">Log in to comment</button>
+  </section>
+
+  <div class="hero dash">
+    <div class="badge">📱 Post → Share on TikTok / IG / Facebook → Get paid per view</div>
+    <h1>Your views are worth <em>money.</em><br>Start collecting it.</h1>
+    <p>Create a post, drop your link in your bio or story, and every person who clicks through and views it adds earnings to your dashboard. No followers required to start.</p>
+    <div class="stats" style="text-align:left;margin-top:24px">
+      <div class="stat"><span>Total views</span><b id="sViews">0</b></div>
+      <div class="stat"><span>Total earned</span><b class="green" id="sEarned">$0.00</b></div>
+      <div class="stat"><span>Earnings today</span><b class="green" id="sToday">$0.00</b></div>
+      <div class="stat"><span>Active posts</span><b id="sPosts">0</b></div>
+    </div>
+  </div>
+  <div id="topEarner" style="display:none;margin-top:14px;background:linear-gradient(90deg,#3b2a05,#101828);border:1px solid #92600a;border-radius:14px;padding:14px 18px;text-align:left"></div>
+
+  <div class="steps dash" id="how">
+    <div class="step"><b>1️⃣</b><h3>Create &amp; publish</h3><p>Upload a photo/post below — it goes live in the feed instantly with its own shareable link.</p></div>
+    <div class="step"><b>2️⃣</b><h3>Share everywhere</h3><p>Put the link in your TikTok/IG bio, stories, Facebook posts, X, WhatsApp — anywhere people click.</p></div>
+    <div class="step"><b>3️⃣</b><h3>Watch earnings grow</h3><p>Each view pays out at your category rate. Hit $10 and withdraw to PayPal.</p></div>
+  </div>
+
+  <section id="insights" class="dash"><div class="two">
+    <div class="panel"><h3>📡 Views by source</h3><p style="color:var(--muted);font-size:14px;margin:6px 0 12px">Which platform is paying you? Links copied from a post's Share&nbsp;Kit are tagged (TikTok, Instagram…).</p><div id="sourcesList"><p style="color:var(--muted)">No source-tagged views yet — use <b>Share Kit</b> on a post.</p></div></div>
+    <div class="panel"><h3>🎯 Daily goal</h3>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:14px"><span id="goalText">$0.00 today</span><span id="streakText">🔥 0-day streak</span></div>
+      <div class="bar"><i id="goalBar" style="width:0%"></i></div>
+      <label>Daily goal ($)</label><input type="number" id="goalInput" min="0.5" step="0.5" onchange="setGoal(this.value)">
+      <p style="color:var(--muted);font-size:15px;margin-top:8px" id="goalHint"></p></div>
+  </div></section>
+
+  <!-- Ad slot (real AdSense goes here once configured) -->
+  <div class="adslot dash" data-adslot="top" id="adTop"><b>AD</b> — your AdSense banner goes here<br><small>Paste your AdSense unit in CONFIG.ADSENSE_CLIENT (see README) to earn from every pageview, even without clicks.</small></div>
+
+    <section id="payways" class="dash">
+    <h2>💸 Crypto Ways to Pay</h2>
+    <p class="sub">Crypto only — pick your coin, add <b>your wallet</b> once, and withdrawals use it automatically. BTC, ETH, USDT, SOL, LTC or XRP.</p>
+    <div class="panel" style="margin-bottom:18px">
+      <h3>👤 My payout info</h3>
+      <label>Payment method</label><select id="payMethodSel" onchange="onPayFormChange()"></select>
+      <label id="payAccountLabel">Account</label>
+      <input id="payAccount" placeholder="you@example.com" autocomplete="off" spellcheck="false">
+      <p id="payFormHint" style="color:var(--muted);font-size:14px;margin-top:6px"></p>
+      <br><button class="btn gold" id="savePayBtn" style="width:100%" onclick="savePayInfo()">Save my payout info</button>
+      <p id="payInfoSaved" style="color:#4ade80;font-weight:700;font-size:14px;margin-top:10px"></p>
+    </div>
+    <div class="grid" id="payGrid"></div>
+  </section>
+
+<section id="create" class="dash">
+    <h2>🎬 Create a post</h2><p class="sub">High-value categories (finance, tech) pay more per view. Pick what your audience actually clicks.</p>
+    <div class="two">
+      <div class="panel">
+        <label>Title *</label><input id="fTitle" placeholder="e.g. 5 phone tricks nobody told you">
+        <label>Description</label><textarea id="fDesc" rows="3" placeholder="What will they see? Hook them in one line."></textarea>
+        <label>Category (sets your pay per view)</label><select id="fCat"></select>
+        <label>Media type</label><select id="fMediaType" onchange="onMediaTypeChange()"><option value="image">🖼️ Image post</option><option value="video">🎬 Video post</option></select>
+        <label id="fMediaLabel">Image URL (or upload below)</label><input id="fImg" placeholder="https://… leave blank for a random image">
+        <label id="fFileLabel">Or upload an image</label><input type="file" id="fFile" accept="image/*,video/*">
+        <p id="fMediaHint" style="color:var(--muted);font-size:14px;margin-top:6px">Image posts count a paid view as soon as they're opened.</p>
+        <div class="rate" id="rateHint"></div>
+        <br><button class="btn" style="width:100%" id="publishBtn" onclick="createPost()">Publish post →</button>
+      </div>
+      <div class="panel">
+        <h3>💰 Payout progress</h3>
+        <p style="color:var(--muted);font-size:14px;margin-top:6px">Minimum payout: <b style="color:var(--text)">$0.50</b> — any of the 20 ways below.</p>
+        <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:14px"><span id="progText">$0.00 of $10.00</span><span id="progPct">0%</span></div>
+        <div class="bar"><i id="progBar" style="width:0%"></i></div>
+        <label>How do you want to get paid? (crypto only)</label>
+        <select id="wdMethod" onchange="onMethodChange()"></select>
+        <div id="cryptoBox" style="display:none">
+          <label id="walletLabel">Wallet address</label>
+          <input id="wdWallet" placeholder="Paste your wallet address" autocomplete="off" spellcheck="false">
+          <p id="cryptoEst" style="color:var(--muted);font-size:15px;margin-top:8px">Loading live rates…</p>
+        </div>
+        <p id="wdSavedInfo" style="color:#4ade80;font-weight:700;font-size:14px;margin-top:8px"></p>
+        <div id="payoutList" style="font-size:14px;color:var(--muted);margin-top:10px"></div>
+        <br><button class="btn gold" style="width:100%" id="withdrawBtn" onclick="withdraw()">Withdraw to PayPal</button>
+        <p style="color:var(--muted);font-size:14px;margin-top:10px" id="wdNote">Keep sharing to reach $10 — at $0.02/view that's 500 views. One decent TikTok can do that in an afternoon.</p>
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+        <h3>📤 Where to share your link</h3>
+        <p style="color:var(--muted);font-size:14px;margin-top:6px">TikTok/IG bio • Stories &amp; highlights • Facebook posts/groups • X • Reddit • WhatsApp status • YouTube description. Every click-through that opens your post = a paid view.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="feed" class="dash">
+    <h2>🔥 Your feed</h2><p class="sub">Tap a post to view it (that click is what pays you when it comes from your shared link). Use <b>Copy link</b> to share.</p>
+    <div class="grid" id="grid"></div>
+    <p id="emptyFeed" style="display:none;color:var(--muted);padding:16px 0">No posts yet — publish your first one above ☝️</p>
+  </section>
+
+  <div class="adslot dash" data-adslot="infeed"><b>AD</b> — second AdSense slot (in-feed). More placements = more revenue per visitor once live.</div>
+
+  <section id="analytics" class="dash">
+    <h2>📊 Analytics</h2>
+    <p class="sub">What earns, when it earns, and which platform sends the viewers who pay.</p>
+    <div class="panel" style="margin-bottom:16px">
+      <h3 style="margin-bottom:12px">Earnings — last 14 days</h3>
+      <div id="chartBars" style="display:flex;align-items:flex-end;gap:6px;height:170px;overflow-x:auto;padding-bottom:2px"></div>
+      <p id="chartEmpty" style="color:var(--muted)">Log in and earn a view to see your daily chart.</p>
+    </div>
+    <div id="analyticsPosts"></div>
+  </section>
+
+  <section id="adminPanel" class="dash" style="display:none">
+    <h2>🛡️ Admin</h2><p class="sub">All accounts on this platform. Admins can delete any post.</p>
+    <div class="panel" style="overflow-x:auto"><table><thead><tr><th>User</th><th>Email</th><th>Posts</th><th>Views</th><th>Earned</th><th>Role</th></tr></thead><tbody id="adminUsers"></tbody></table></div>
+  </section>
+
+  <section id="earnings" class="dash">
+    <h2>💵 Earnings ledger</h2><p class="sub">Every paid view, in order. This is your proof-of-views record.</p>
+    <div class="panel" style="overflow-x:auto">
+      <table><thead><tr><th>Time</th><th>Post</th><th>Category</th><th>Rate/view</th><th>Earned</th></tr></thead>
+      <tbody id="ledger"></tbody></table>
+      <p id="ledgerEmpty" style="color:var(--muted);padding:10px 0">No earnings yet. Share a post link and open it — watch this fill up.</p>
+    </div>
+  </section>
+</div>
+
+<footer><div class="wrap">
+  <p><b style="color:var(--text)">ViewPay</b> — get paid per view.</p>
+  <p style="margin-top:6px">Earnings shown are estimates based on your configured per-view rates and, once live, your ad network's actual payouts (AdSense CPM varies by country/niche/season). Payouts require a verified PayPal/ad account.</p>
+  <p style="margin-top:6px">© <span id="yr"></span> ViewPay</p>
+</div></footer>
+
+<!-- VIEW MODAL -->
+<div class="modal" id="viewModal"><div class="mbox">
+  <img id="mImg" alt="">
+  <video id="mVideo" controls playsinline muted preload="metadata" style="display:none;width:100%"></video>
+  <p id="watchHint" style="display:none;padding:10px 20px 0;color:#7bf1a8;font-weight:700;font-size:14px"></p>
+  <div class="mpad">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3 id="mTitle" style="font-size:20px"></h3><button class="btn ghost sm" onclick="closeModal()">✕</button></div>
+    <p id="mDesc" style="color:var(--muted);margin-top:8px"></p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <h4 style="margin-bottom:6px">📤 Share Kit — paste &amp; earn</h4>
+    <textarea id="shareCaption" rows="4" readonly style="font-size:15px"></textarea>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:12px">
+      <img id="mQr" width="110" height="110" style="border-radius:10px;background:#fff;padding:6px" alt="QR code for this post">
+      <div style="flex:1;min-width:210px">
+        <p style="font-size:15px;color:var(--muted);margin-bottom:8px">Tagged links (so the dashboard credits the right platform):</p>
+        <div class="prow" style="margin-top:0">
+          <button class="btn sm" onclick="copyLink(currentId,'tiktok')">🎵 TikTok</button>
+          <button class="btn sm" onclick="copyLink(currentId,'instagram')">📸 Instagram</button>
+          <button class="btn sm" onclick="copyLink(currentId,'facebook')">👍 Facebook</button>
+        </div>
+        <div class="prow">
+          <button class="btn ghost sm" onclick="copyLink(currentId,'youtube')">▶️ YouTube</button>
+          <button class="btn ghost sm" onclick="copyLink(currentId,'whatsapp')">💬 WhatsApp</button>
+          <button class="btn gold sm" onclick="copyCaption()">Copy caption</button>
+        </div>
+      </div>
+    </div>
+    <p style="margin-top:12px;font-size:14px">👀 Views: <b id="mViews">0</b> &nbsp;•&nbsp; 💸 Earned from this post: <b class="earn" id="mEarn" style="color:var(--acc)">$0.00</b></p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <div id="commentsSection">
+      <h4 style="margin-bottom:8px">💬 Comments</h4>
+      <div id="commentList"><p style="color:var(--muted);font-size:15px">No comments yet.</p></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <input id="commentInput" placeholder="Add a comment…" maxlength="500" style="flex:1" onkeydown="if(event.key==='Enter')addComment(currentId)">
+        <button class="btn sm" onclick="addComment(currentId)">Post</button>
+      </div>
+    </div>
+    <div class="adslot" data-adslot="view" style="margin-top:16px"><b>AD</b> — ad shown to your viewer (this ad is what funds your payout)</div>
+    <div class="prow" style="margin-top:16px"><button class="btn" id="mShare">Copy share link</button></div>
+  </div>
+</div></div>
+<!-- NOTIFICATIONS MODAL -->
+<div class="modal" id="notifModal"><div class="mbox" style="max-width:520px"><div class="mpad">
+  <div style="display:flex;justify-content:space-between;align-items:start"><h3 style="font-size:22px">🔔 Notifications</h3><button class="btn ghost sm" onclick="closeNotifs()">✕</button></div>
+  <div id="notifList" style="margin-top:12px"><p style="color:var(--muted)">Loading…</p></div>
+</div></div></div>
+<!-- PROFILE MODAL -->
+<div class="modal" id="profileModal"><div class="mbox" style="max-width:520px"><div class="mpad">
+  <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
+    <div><h3 id="pfName" style="font-size:22px"></h3><p id="pfStats" style="color:var(--muted);font-size:15px;margin-top:4px"></p></div>
+    <button class="btn ghost sm" onclick="closeProfile()">✕</button>
+  </div>
+  <button class="btn gold" id="pfFollowBtn" style="width:100%;margin-top:14px" onclick="toggleFollow(profileUserId)">Follow</button>
+  <h4 style="margin:18px 0 8px">Posts</h4>
+  <div id="pfPosts"></div>
+</div></div></div>
+<!-- AUTH MODAL -->
+<div class="modal" id="authModal"><div class="mbox" style="max-width:440px"><div class="mpad">
+  <div style="display:flex;justify-content:space-between;align-items:start"><h3 id="authTitle" style="font-size:22px">Log in</h3><button class="btn ghost sm" onclick="closeAuth()">✕</button></div>
+  <div style="display:flex;gap:8px;margin:14px 0 4px">
+    <button class="btn sm" id="tabLogin" style="flex:1" onclick="openAuth('login')">Log in</button>
+    <button class="btn ghost sm" id="tabSignup" style="flex:1" onclick="openAuth('signup')">Sign up</button>
+  </div>
+  <div id="authNameWrap"><label>Username (or email when logging in)</label><input id="aUsername" placeholder="yourname" autocomplete="username"></div>
+  <div id="authEmailWrap" style="display:none"><label>Email</label><input id="aEmail" type="email" placeholder="you@email.com" autocomplete="email"></div>
+  <label>Password</label><input id="aPassword" type="password" placeholder="8+ characters" autocomplete="current-password" onkeydown="if(event.key==='Enter')doAuth()">
+  <p id="authErr" style="color:#f87171;font-weight:700;font-size:14px;margin-top:10px;min-height:20px"></p>
+  <button class="btn" id="authSubmit" style="width:100%;margin-top:6px" onclick="doAuth()">Log in</button>
+  <p style="color:var(--muted);font-size:15px;margin-top:10px" id="authNote">Your earnings, posts and payout info are private to your account. The first account created becomes admin and inherits the existing content.</p>
+</div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ CONFIG — set these ============ */
+const CONFIG = {
+  ADSENSE_CLIENT: "",              // e.g. "ca-pub-1234567890123456" — leave "" until approved
+  AD_SLOTS: {"top":"1111111111","infeed":"2222222222","view":"3333333333"}, // replace with your AdSense slot IDs
+  PAYPAL_EMAIL  : "you@example.com",
+  CRYPTO_WALLETS: {"BTC":"","ETH":"","USDT":"","SOL":""},  // optional: preset YOUR receiving wallets
+  MIN_PAYOUT    : 0.50,
+};
+const RATES = { "Comedy":0.02, "Lifestyle":0.02, "Fitness":0.03, "Gaming":0.03, "Tech":0.04, "Finance":0.05, "Reviews/Deals":0.04 };
+/* ============ BACKEND DATA (server.py / SQLite) ============ */
+let posts = [], events = [], stats = {views:0, earned:0, today:0, posts:0}, sources = [], daily = [], payouts = [];
+let analytics = {posts:[], daily:[]};
+let goal = +(localStorage.getItem('vp_goal')||5);
+const METHODS = [
+ {id:'paypal',icon:'💵',name:'PayPal',hint:'Email address',speed:'1–3 days'},
+ {id:'venmo',icon:'💙',name:'Venmo',hint:'@your-handle',speed:'Instant'},
+ {id:'cashapp',icon:'💚',name:'Cash App',hint:'$yourcashtag',speed:'Instant'},
+ {id:'zelle',icon:'🏦',name:'Zelle',hint:'Email or phone',speed:'Minutes'},
+ {id:'applepay',icon:'🍎',name:'Apple Pay',hint:'Phone or email',speed:'Instant'},
+ {id:'googlepay',icon:'🅖',name:'Google Pay',hint:'Email address',speed:'Instant'},
+ {id:'bank-ach',icon:'🏛️',name:'Bank (ACH)',hint:'Routing + account (note)',speed:'1–3 days'},
+ {id:'wire',icon:'⚡',name:'Wire Transfer',hint:'Bank details (note)',speed:'Same day'},
+ {id:'wise',icon:'🌍',name:'Wise',hint:'Email address',speed:'Same day'},
+ {id:'payoneer',icon:'💳',name:'Payoneer',hint:'Email address',speed:'1–2 days'},
+ {id:'revolut',icon:'🔄',name:'Revolut',hint:'Revtag / @handle',speed:'Instant'},
+ {id:'skrill',icon:'🟣',name:'Skrill',hint:'Email address',speed:'Instant'},
+ {id:'neteller',icon:'🟠',name:'Neteller',hint:'Email address',speed:'Instant'},
+ {id:'western-union',icon:'🌐',name:'Western Union',hint:'Legal name + country (note)',speed:'Minutes'},
+ {id:'onepay',icon:'1️⃣',name:'OnePay',hint:'@your-handle',speed:'Instant'},
+ {id:'btc',icon:'₿',name:'Bitcoin',hint:'BTC wallet address',speed:'~10–60 min',crypto:1},
+ {id:'eth',icon:'Ξ',name:'Ethereum',hint:'ETH wallet (0x…)',speed:'Minutes',crypto:1},
+ {id:'usdt',icon:'₮',name:'USDT (ERC-20)',hint:'USDT wallet (0x…)',speed:'Minutes',crypto:1},
+ {id:'sol',icon:'◎',name:'Solana',hint:'SOL wallet address',speed:'Seconds',crypto:1},
+ {id:'ltc',icon:'Ł',name:'Litecoin',hint:'LTC wallet address',speed:'Minutes',crypto:1},
+ {id:'xrp',icon:'✕',name:'XRP',hint:'XRP wallet (r…)',speed:'Seconds',crypto:1},
+];
+const CRYPTO_METHODS = METHODS.filter(m=>m.crypto).map(m=>m.id);
+const BLOCK_SEC = {"BTC":600,"ETH":12,"USDT":12,"SOL":1,"LTC":150,"XRP":4};  // est. seconds to first confirmation
+let payoutMethod = localStorage.getItem('vp_method') || 'btc';
+if(!CRYPTO_METHODS.includes(payoutMethod)) payoutMethod='btc';  // legacy non-crypto choices normalize to BTC
+let currentUser = null, authMode = 'login';
+let paySettings = {};
+let livePrices = {};
+const $ = id => document.getElementById(id);
+const money = n => '$'+(+n||0).toFixed(2);
+function shareLink(p,src){
+  const base = (location.origin && location.origin!=='null') ? location.origin+location.pathname : location.href.split(/[?#]/)[0];
+  return base + '?p=' + p.id + (src && src!=='direct' ? '&src='+src : '');
+}
+function imgFallback(el,seed){ el.onerror=null; el.src='https://picsum.photos/seed/'+encodeURIComponent(seed||'vp')+'/700/420'; }
+async function api(path, opts={}){
+  const r = await fetch(path, {headers:{'Content-Type':'application/json'}, ...opts});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error || ('HTTP '+r.status));
+  return j;
+}
+async function refresh(){
+  try{ posts = await api('/api/posts'); }
+  catch(e){ toast('⚠️ Backend not reachable — run: python3 viewpay-app/server.py'); }
+  const priv = async (path, fb) => { try{ return await api(path); }catch(e){ return fb; } };
+  [events, stats, sources, daily, payouts] = await Promise.all([
+    priv('/api/events', []), priv('/api/stats', {views:0,earned:0,today:0,posts:0,available:0}),
+    priv('/api/sources', []), priv('/api/daily', []), priv('/api/payouts', [])]);
+  analytics = currentUser ? await priv('/api/analytics', analytics) : {posts:[],daily:[]};
+  if(currentUser) loadNotifs();
+  renderAll(); renderAdmin();
+}
+async function loadAuth(){
+  try{ const r=await api('/api/auth/me'); currentUser=r.user; }catch(e){ currentUser=null; }
+  updateAuthUI();
+}
+function updateAuthUI(){
+  const logged = !!currentUser;
+  $('loginBtn').style.display = logged?'none':''; $('signupBtn').style.display = logged?'none':'';
+  $('logoutBtn').style.display = logged?'':'none';
+  $('bellBtn').style.display = logged?'':'none';
+  $('authUserLabel').textContent = logged ? `👋 @${currentUser.username}${currentUser.is_admin?' 🛡️':''}` : '';
+  $('adminPanel').style.display = (logged && currentUser.is_admin) ? '' : 'none';
+}
+function requireLogin(what){
+  if(currentUser) return true;
+  openAuth('login'); toast(`🔒 Log in to ${what||'do that'}`); return false;
+}
+function openAuth(mode){
+  authMode=mode;
+  $('authTitle').textContent = mode==='signup' ? 'Create your account' : 'Log in to ViewPay';
+  $('authEmailWrap').style.display = mode==='signup' ? '' : 'none';
+  $('authSubmit').textContent = mode==='signup' ? 'Sign up & start earning' : 'Log in';
+  $('tabLogin').className = 'btn sm'+(mode==='login'?'':' ghost');
+  $('tabSignup').className = 'btn sm'+(mode==='signup'?'':' ghost');
+  $('authErr').textContent='';
+  $('authModal').classList.add('open');
+  setTimeout(()=>$(mode==='signup'?'aUsername':'aUsername').focus(),50);
+}
+function closeAuth(){ $('authModal').classList.remove('open'); }
+$('authModal')?.addEventListener('click', e=>{ if(e.target.id==='authModal') closeAuth(); });
+async function doAuth(){
+  const pw=$('aPassword').value;
+  try{
+    if(authMode==='signup'){
+      await api('/api/auth/register',{method:'POST', body:JSON.stringify({username:$('aUsername').value.trim(), email:$('aEmail').value.trim(), password:pw})});
+      toast('🎉 Account created — welcome to ViewPay!');
+    }else{
+      await api('/api/auth/login',{method:'POST', body:JSON.stringify({identifier:$('aUsername').value.trim(), password:pw})});
+      toast('👋 Welcome back!');
+    }
+    $('aPassword').value=''; closeAuth(); await loadAuth(); await loadPayInfo(); await refresh();
+  }catch(e){ $('authErr').textContent='❌ '+e.message; }
+}
+async function logout(){ try{ await api('/api/auth/logout',{method:'POST', body:'{}'}); }catch(e){} currentUser=null; paySettings={}; updateAuthUI(); await refresh(); toast('👋 Logged out'); }
+async function renderAdmin(){
+  if(!currentUser || !currentUser.is_admin) return;
+  try{ const users=await api('/api/admin/users');
+    $('adminUsers').innerHTML=users.map(u=>`<tr><td><b>@${esc(u.username)}</b></td><td>${esc(u.email)}</td><td>${u.posts}</td><td>${(+u.views).toLocaleString()}</td><td style="color:#4ade80;font-weight:700">${money(u.earned)}</td><td>${u.is_admin?'🛡️ Admin':'Creator'}</td></tr>`).join('');
+  }catch(e){}
+}
+/* ============ RENDER ============ */
+function renderStats(){
+  $('sViews').textContent = (+stats.views||0).toLocaleString();
+  $('sEarned').textContent = money(stats.earned);
+  $('sToday').textContent = money(stats.today);
+  $('sPosts').textContent = stats.posts ?? posts.length;
+  const tot = +stats.earned||0, pct = Math.min(100, tot/CONFIG.MIN_PAYOUT*100);
+  $('progText').textContent = `${money(tot)} of ${money(CONFIG.MIN_PAYOUT)}`;
+  $('progPct').textContent = pct.toFixed(0)+'%';
+  $('progBar').style.width = pct+'%';
+  const avail = (stats.available!==undefined? +stats.available : tot);
+  $('withdrawBtn').textContent = avail>=CONFIG.MIN_PAYOUT ? (isCrypto() ? `Withdraw ${money(avail)} in crypto →` : `Withdraw ${money(avail)} to PayPal →`) : `Withdraw 🔒 (need ${money(CONFIG.MIN_PAYOUT-avail)} more)`;
+}
+function renderFeed(){
+  $('emptyFeed').style.display = posts.length? 'none':'block';
+  $('grid').innerHTML = posts.map(p=>`
+   <div class="card post">
+     ${p.kind==='video'
+       ? `<div style="position:relative"><video src="${esc(p.img)}" poster="https://picsum.photos/seed/${p.id}/700/420" muted playsinline preload="metadata"></video><span style="position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.75);color:#fff;font-weight:800;font-size:15px;padding:5px 10px;border-radius:999px">▶ VIDEO</span></div>`
+       : `<img src="${esc(p.img)}" alt="" loading="lazy" onerror="imgFallback(this,'${p.id}')">`}
+     <div class="pbody">
+       <div class="ptitle">${esc(p.title)}</div>
+       <p class="pdesc">${esc(p.description||'')}</p>
+       <div class="pmeta"><span>👀 ${(+p.views).toLocaleString()} views</span><span class="earn">💸 ${money(p.earned)}</span></div>
+       <div class="pmeta"><span style="cursor:pointer;text-decoration:underline" onclick="openProfile(${p.owner_id||0})">by @${esc(p.owner||'owner')}</span><span>${esc(p.cat)} • ${money(RATES[p.cat]||0.02)}/view</span></div>
+       <div class="prow">
+         <button class="btn sm" onclick="viewPost('${p.id}')">View</button>
+         <button class="btn ghost sm" onclick="toggleLike('${p.id}')">${p.liked_by_me?'❤️':'🤍'} ${p.likes_count||0}</button>
+         <button class="btn ghost sm" onclick="openComments('${p.id}')">💬 ${p.comments_count||0}</button>
+         <button class="btn ghost sm" onclick="copyLink('${p.id}')">Copy link</button>
+         <button class="btn gold sm" onclick="openShare('${p.id}')">Share Kit</button>
+         <button class="btn ghost sm" onclick="delPost('${p.id}')">✕</button>
+       </div>
+     </div>
+   </div>`).join('');
+}
+function renderLedger(){
+  $('ledgerEmpty').style.display = events.length? 'none':'block';
+  $('ledger').innerHTML = events.slice(0,50).map(e=>`<tr><td>${new Date(+e.t).toLocaleTimeString()}</td><td>${esc(e.title)}</td><td>${esc(e.cat)}</td><td>${money(e.rate)}</td><td style="color:var(--acc);font-weight:700">+${money(e.rate)}</td></tr>`).join('');
+}
+function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function renderAll(){ renderStats(); renderFeed(); renderLedger(); renderTop(); renderSources(); renderGoal(); updateCryptoEst(); renderPayouts(); renderAnalytics(); }
+function fmtETA(sec){
+  sec=Math.max(0,Math.round(sec));
+  const m=Math.floor(sec/60), s=sec%60;
+  return m>0 ? `${m}:${String(s).padStart(2,'0')}` : `${s}s`;
+}
+function renderPayouts(){
+  const el=$('payoutList'); if(!el) return;
+  if(!payouts.length){ el.innerHTML=''; return; }
+  el.innerHTML='<b style="color:var(--text)">Recent payouts</b>'+payouts.slice(0,3).map(x=>{
+    let extra='';
+    if(x.coin && String(x.status).startsWith('requested')){
+      extra=`<div style="margin-top:6px">⏳ Waiting to be sent — the confirmation timer starts only after the transaction is broadcast on the blockchain.
+        <button class="btn gold sm" style="margin-top:6px" onclick="markSent(${x.id})">I've sent it — add tx hash</button></div>`;
+    }else if(x.coin && x.status==='confirming'){
+      const eta=+x.eta_sec||BLOCK_SEC[x.coin]||60, deadline=+x.sent_at+eta*1000;
+      extra=`<div style="margin-top:6px">⛓️ Confirming on the ${esc(x.coin)} blockchain… <b class="eta-countdown" data-deadline="${deadline}" data-started="${x.sent_at}" data-eta="${eta}">--:--</b> left (estimate)
+        <div class="bar"><i class="eta-bar" data-deadline="${deadline}" data-started="${x.sent_at}" data-eta="${eta}" style="width:0%"></i></div>
+        <button class="btn gold sm" style="margin-top:6px" onclick="markConfirmed(${x.id})">Mark confirmed</button>
+        ${x.tx_hash?`<small style="display:block;word-break:break-all">tx: ${esc(x.tx_hash)}</small>`:''}</div>`;
+    }else if(x.coin && x.status==='confirmed'){
+      const took=(x.sent_at&&x.confirmed_at)?fmtETA((x.confirmed_at-x.sent_at)/1000):'—';
+      extra=`<div style="margin-top:6px">✔ Confirmed on the blockchain (took ~${took}). Funds should be available per your wallet/exchange's own confirmation policy.</div>`;
+    }else if(x.provider_status){
+      extra=` <small>(${esc(x.provider_status)}${x.provider_id?` • ${esc(x.provider_id)}`:''})</small>`;
+    }
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--line)">#${x.id} ${money(x.amount)} via ${esc(x.method||'')} — <b style="color:#4ade80">${esc(x.status||'')}</b>${x.coin&&x.crypto_amount?` <span>${x.crypto_amount} ${esc(x.coin)}</span>`:''}${extra}</div>`;
+  }).join('');
+  tickTimers();
+}
+function tickTimers(){
+  const now=Date.now();
+  document.querySelectorAll('.eta-countdown').forEach(el=>{
+    const remain=(+el.dataset.deadline-now)/1000;
+    el.textContent = remain>0 ? fmtETA(remain) : '0:00 — due any moment';
+  });
+  document.querySelectorAll('.eta-bar').forEach(el=>{
+    const pct=Math.min(100,Math.max(0,(now-(+el.dataset.started))/((+el.dataset.eta)*1000)*100));
+    el.style.width=pct+'%';
+  });
+}
+setInterval(tickTimers,1000);
+async function payoutAction(id,action,tx){
+  try{
+    const r=await api('/api/payouts/action',{method:'POST', body:JSON.stringify({id,action,tx_hash:tx||''})});
+    await refresh();
+    toast(action==='send' ? `⛓️ Broadcast recorded — confirmation timer started (~${fmtETA(r.eta_sec)} for ${r.coin})` : '✔ Marked confirmed on the blockchain');
+  }catch(e){ toast('❌ '+e.message); }
+}
+function markSent(id){
+  const tx=prompt('Paste the transaction hash (txid) from your exchange/wallet:');
+  if(tx) payoutAction(id,'send',tx.trim());
+}
+function markConfirmed(id){ if(confirm('Has this transaction confirmed on the blockchain (1+ confirmations)?')) payoutAction(id,'confirm'); }
+function renderTop(){
+  const el=$('topEarner'); if(!posts.length){ el.style.display='none'; return; }
+  const t=[...posts].sort((a,b)=>(b.earned||0)-(a.earned||0))[0];
+  if(!(t.earned>0)){ el.style.display='none'; return; }
+  el.style.display='block';
+  el.innerHTML=`<span style="font-size:20px">🏆</span> <b>Top earner:</b> ${esc(t.title)} — <span style="color:var(--acc);font-weight:800">${money(t.earned)}</span> <small style="color:var(--muted)">(${ (+t.views).toLocaleString()} views • ${money(RATES[t.cat]||0.02)}/view)</small> <button class="btn gold sm" style="float:right" onclick="openShare('${t.id}')">Push this one →</button>`;
+}
+function renderSources(){
+  const el=$('sourcesList');
+  if(!sources.length){ el.innerHTML='<p style="color:var(--muted)">No views yet — use <b>Share Kit</b> on a post.</p>'; return; }
+  const max=Math.max(...sources.map(s=>+s.earned||0),0.01);
+  const icon={tiktok:'🎵 TikTok',instagram:'📸 Instagram',facebook:'👍 Facebook',youtube:'▶️ YouTube',x:'𝕏 X',whatsapp:'💬 WhatsApp',reddit:'👽 Reddit',direct:'🔗 Direct/owner',other:'🔗 Other'};
+  el.innerHTML=sources.map(s=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:15px"><span>${icon[s.src]||esc(s.src)}</span><span>${(+s.views).toLocaleString()} views • <b style="color:var(--acc)">${money(s.earned)}</b></span></div><div class="bar"><i style="width:${(+s.earned/max*100).toFixed(1)}%"></i></div></div>`).join('');
+}
+function renderGoal(){
+  const inp=$('goalInput'); if(document.activeElement!==inp) inp.value=goal;
+  const today=+stats.today||0, pct=Math.min(100, today/goal*100);
+  $('goalBar').style.width=pct+'%';
+  $('goalText').textContent=`${money(today)} of ${money(goal)} today (${pct.toFixed(0)}%)`;
+  const perDay={}; daily.forEach(d=>{ perDay[d.day]=+d.earned||0; });  // full history from /api/daily
+  const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  let streak=0; const cursor=new Date();
+  if((perDay[key(cursor)]||0) < goal) cursor.setDate(cursor.getDate()-1);
+  while((perDay[key(cursor)]||0) >= goal){ streak++; cursor.setDate(cursor.getDate()-1); }
+  $('streakText').textContent=`🔥 ${streak}-day streak`;
+  $('goalHint').textContent = today>=goal ? '🎉 Goal smashed — raise it when you\'re ready.' : `Need ${money(goal-today)} more today — share your top earner.`;
+}
+function setGoal(v){ goal=Math.max(0.5, +v||5); localStorage.setItem('vp_goal', goal); renderGoal(); toast(`🎯 Daily goal set to ${money(goal)}`); }
+function renderAnalytics(){
+  const chart=$('chartBars'), empty=$('chartEmpty'), list=$('analyticsPosts');
+  if(!chart) return;
+  const ICON={tiktok:'🎵 TikTok',instagram:'📸 Instagram',facebook:'👍 Facebook',youtube:'▶️ YouTube',x:'𝕏 X',whatsapp:'💬 WhatsApp',reddit:'👽 Reddit',direct:'🔗 Direct',other:'🔗 Other'};
+  // --- 14-day chart (fill missing days with zeros) ---
+  const byDay={}; (analytics.daily||[]).forEach(d=>{ byDay[d.day]=d; });
+  const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const days=[]; for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const k=key(d); days.push({k, label:d.toLocaleDateString(undefined,{weekday:'narrow'}), num:d.getDate(), earned:+(byDay[k]?.earned||0), views:+(byDay[k]?.views||0)}); }
+  const max=Math.max(...days.map(d=>d.earned),0.01), any=days.some(d=>d.earned>0);
+  chart.innerHTML = days.map(d=>`
+    <div title="${d.k}: ${money(d.earned)} (${d.views} views)" style="flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
+      <div style="font-size:12px;font-weight:800;color:#4ade80">${d.earned>0?money(d.earned).replace('.00',''):''}</div>
+      <div style="width:100%;max-width:44px;height:${Math.max(3,d.earned/max*100)}px;min-height:4px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#4ade80,#16a34a)"></div>
+      <div style="font-size:13px;font-weight:700;color:var(--muted);margin-top:5px">${d.label} ${d.num}</div>
+    </div>`).join('');
+  empty.style.display = any ? 'none' : '';
+  empty.textContent = currentUser ? 'No earnings in the last 14 days yet — share a post link to get them flowing.' : 'Log in and earn a view to see your daily chart.';
+  // --- per-post breakdown ---
+  const mine=analytics.posts||[];
+  if(!mine.length){ list.innerHTML = currentUser ? '<div class="panel"><p style="color:var(--muted)">No posts yet — create your first one above.</p></div>' : ''; return; }
+  const bestEarned = Math.max(...mine.map(x=>+x.earned||0));
+  list.innerHTML = mine.map(x=>{
+    const srcs=(x.sources||[]).slice(0,3).map(sr=>`<span style="background:rgba(56,189,248,.14);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700">${ICON[sr.src]||esc(sr.src)} ${sr.views} views • ${money(sr.earned)}</span>`).join(' ');
+    return `<div class="panel" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+        <b style="font-size:17px">${x.kind==='video'?'🎬':'🖼️'} ${esc(x.title)} ${bestEarned>0 && +x.earned===bestEarned?'🏆':''}</b>
+        <span style="color:#4ade80;font-weight:900;font-size:19px">${money(x.earned)}</span>
+      </div>
+      <p style="color:var(--muted);font-size:15px;margin-top:4px">👀 ${(+x.views).toLocaleString()} views • ❤️ ${x.likes||0} • 💬 ${x.comments||0}</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${srcs||'<span style="color:var(--muted);font-size:14px">No views yet</span>'}</div>
+    </div>`;
+  }).join('');
+}
+function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',3000); }
+/* ============ CORE ============ */
+function onMediaTypeChange(){
+  $('fFile').value='';  // never carry an image file into a video post (or vice versa)
+  const v=$('fMediaType').value==='video';
+  $('fMediaLabel').textContent = v ? 'Video URL (.mp4 link)' : 'Image URL (or upload below)';
+  $('fImg').placeholder = v ? 'https://…/video.mp4 — or upload below / leave blank for sample' : 'https://… leave blank for a random image';
+  $('fFileLabel').textContent = v ? 'Or upload a video (max 2.5MB)' : 'Or upload an image';
+  $('fFile').accept = v ? 'video/*' : 'image/*';
+  $('fMediaHint').textContent = v ? 'Video posts pay only after 65% watched or 10 seconds played.' : "Image posts count a paid view as soon as they're opened.";
+}
+let publishing=false;
+async function createPost(){
+  if(publishing) return;
+  if(!requireLogin('publish posts')) return;
+  const title = $('fTitle').value.trim();
+  if(!title){ toast('✍️ Give your post a title first'); return; }
+  publishing=true; const btn=$('publishBtn'); btn.disabled=true; btn.textContent='Publishing…';
+  const done=()=>{ publishing=false; btn.disabled=false; btn.textContent='Publish post →'; };
+  const file = $('fFile').files[0];
+  const kind = $('fMediaType').value;
+  const finish = async img => {
+    try{
+      await api('/api/posts',{method:'POST', body:JSON.stringify({title, description:$('fDesc').value.trim(), cat:$('fCat').value, img, kind})});
+      $('fTitle').value=''; $('fDesc').value=''; $('fImg').value=''; $('fFile').value='';
+      await refresh(); toast('✅ Published on the server! Copy its link and share it.');
+      document.getElementById('feed').scrollIntoView({behavior:'smooth'});
+    }catch(e){ toast('❌ '+e.message); } finally{ done(); }
+  };
+  if($('fImg').value.trim()) finish($('fImg').value.trim());
+  else if(file){
+    if(file.size>2500000){ toast('⚠️ File too big — max 2.5MB here. Use a video URL for larger files.'); done(); return; }
+    const r=new FileReader(); r.onload=()=>finish(r.result); r.readAsDataURL(file);
+  }
+  else finish('');
+}
+let currentId=null;
+const HASHTAGS={"Comedy":"#funny #viral #fyp","Lifestyle":"#lifehack #home #viral","Fitness":"#fitness #gymtok #health","Gaming":"#gaming #gamer #viral","Tech":"#tech #iphone #android #techtok","Reviews/Deals":"#deals #musthave #viral","Finance":"#money #sidehustle #finance"};
+function captionFor(p){
+  const link=shareLink(p,'tiktok');
+  return `${p.title}\n\n${p.description||''}\n\nFull post here 👇\n${link}\n\n${HASHTAGS[p.cat]||'#viral'}`;
+}
+let watchState={id:null,counted:false,played:0,last:null,playing:false,src:'direct'};
+function fillModal(p,res,keepWatch){
+  if(p.kind==='video'){
+    $('mImg').style.display='none'; const v=$('mVideo'); v.style.display='block';
+    if(v.dataset.pid!==p.id){ v.dataset.pid=p.id; v.src=p.img; v.poster='https://picsum.photos/seed/'+p.id+'/700/420'; v.load(); }
+    $('watchHint').style.display='block';
+    if(!keepWatch) watchState={id:p.id,counted:false,played:0,last:null,playing:false,src:watchState.src||'direct'};
+  }else{
+    $('mImg').style.display=''; $('mVideo').style.display='none'; $('mVideo').pause();
+    $('watchHint').style.display='none'; $('mImg').src=p.img; $('mImg').onerror=()=>imgFallback($('mImg'),p.id);
+    if(!keepWatch) watchState={id:null,counted:false,played:0,last:null,playing:false,src:'direct'};
+  }
+  $('mTitle').textContent=p.title; $('mDesc').textContent=p.description||'';
+  $('mViews').textContent=(+(res?res.views:p.views)).toLocaleString();
+  $('mEarn').textContent=money(res?res.earned:p.earned);
+  $('shareCaption').value=captionFor(p);
+  $('mQr').src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data='+encodeURIComponent(shareLink(p,'instagram'));
+  $('mShare').onclick=()=>copyLink(p.id,'tiktok');
+  updateWatchHint();
+}
+function updateWatchHint(){
+  const v=$('mVideo');
+  if(watchState.counted){ $('watchHint').textContent='✔ Paid view counted — thanks for watching!'; return; }
+  if(!watchState.id) return;
+  const pct = v.duration ? Math.round(v.currentTime/v.duration*100) : 0;
+  $('watchHint').textContent = `▶ Watched ${pct}% • ${Math.floor(watchState.played)}s played — paid view counts at 65% or 10s`;
+}
+async function onWatchThreshold(){
+  const p=posts.find(x=>x.id===watchState.id); if(!p || watchState.counted) return;
+  watchState.counted=true;
+  let res=null;
+  try{ res=await api('/api/views',{method:'POST', body:JSON.stringify({id:p.id,src:watchState.src})}); }catch(e){}
+  if(res){ fillModal(p,res,true); watchState.counted=true; updateWatchHint(); await refresh(); if(res.counted) toast(`👀 Paid video view counted! +${money(res.rate)}`); }
+}
+function openShare(id){ const p=posts.find(x=>x.id===id); if(!p) return; currentId=id; fillModal(p,null); $('viewModal').classList.add('open'); }
+async function copyCaption(){
+  const txt=$('shareCaption').value;
+  try{ await navigator.clipboard.writeText(txt); toast('📋 Caption copied — paste it into TikTok/IG/Facebook!'); }
+  catch(e){
+    $('shareCaption').select();
+    if(document.execCommand('copy')) toast('📋 Caption copied!');
+    else prompt('Copy your caption:', txt);
+  }
+}
+async function viewPost(id,src='direct'){
+  const p = posts.find(x=>x.id===id); if(!p) return;
+  currentId=id; watchState.src=src; fillModal(p,null);
+  $('viewModal').classList.add('open'); loadComments(id);
+  if(p.kind==='video'){
+    const v=$('mVideo'); v.currentTime=0; watchState.last=null; watchState.played=0; watchState.counted=false;
+    v.play().catch(()=>{});
+    toast('🎬 Watch 65% (or 10s) — that view pays '+(p.owner||'the creator'));
+    return;
+  }
+  let res=null;
+  try{ res = await api('/api/views',{method:'POST', body:JSON.stringify({id,src})}); }
+  catch(e){ toast('⚠️ Could not record this view: '+e.message); }
+  if(res) fillModal(p,res);
+  if(res){ await refresh(); if(res.counted) toast(`👀 Paid view counted (${src})! +${money(res.rate)}`); }
+}
+function closeModal(){ $('mVideo').pause(); $('viewModal').classList.remove('open'); }
+$('viewModal').addEventListener('click', e=>{ if(e.target.id==='viewModal') closeModal(); });
+async function copyLink(id,src='direct'){
+  const p=posts.find(x=>x.id===id); if(!p){ toast('⚠️ Post not found — it may have been deleted.'); return; }
+  const url=shareLink(p,src);
+  try{ await navigator.clipboard.writeText(url); toast(`🔗 ${src} link copied — paste it and earn per view!`); }
+  catch{ prompt('Copy your share link:', url); }
+}
+async function delPost(id){ if(!confirm('Delete this post from the server?')) return;
+  try{ await api('/api/posts?id='+encodeURIComponent(id),{method:'DELETE'}); await refresh(); toast('🗑️ Post deleted (earnings history kept in ledger)'); }
+  catch(e){ toast('❌ Delete failed: '+e.message); } }
+const methodById = id => METHODS.find(m=>m.id===id) || METHODS[0];
+const isCrypto = id => CRYPTO_METHODS.includes(id||payoutMethod);
+function maskInfo(v){ if(!v||v.length<6) return v||''; return v.slice(0,3)+'…'+v.slice(-3); }
+function fillMethodSelects(){
+  const cryptoOnly = METHODS.filter(m=>m.crypto);
+  const opts = cryptoOnly.map(m=>`<option value="${m.id}">${m.icon} ${m.name}</option>`).join('');
+  $('wdMethod').innerHTML=opts; $('payMethodSel').innerHTML=opts;
+  $('payGrid').innerHTML = cryptoOnly.map(m=>`
+    <button class="guide" style="text-align:left;cursor:pointer;font-family:inherit;color:inherit" onclick="pickMethod('${m.id}')">
+      <div style="font-size:30px">${m.icon}</div><h3>${m.name}</h3>
+      <p>${m.hint} • <b style="color:#4ade80">${m.speed}</b></p>
+      <p style="color:var(--gold);font-weight:700;font-size:14px;margin-top:6px">Use this way to pay →</p>
+    </button>`).join('');
+}
+function pickMethod(id){
+  $('payMethodSel').value=id; onPayFormChange();
+  $('wdMethod').value=id; onMethodChange();
+  $('payways').scrollIntoView({behavior:'smooth'});
+  setTimeout(()=>$('payAccount').focus({preventScroll:true}),350);
+  toast(`${methodById(id).icon} ${methodById(id).name} selected — add your info below.`);
+}
+function savedAccountFor(id){
+  return paySettings['account_'+id] || (paySettings.pay_method===id ? paySettings.pay_account : '') || paySettings['wallet_'+String(id).toUpperCase()] || '';
+}
+function onPayFormChange(){
+  const m=methodById($('payMethodSel').value);
+  const saved=savedAccountFor(m.id); if(saved && !document.activeElement?.isEqualNode($('payAccount'))) $('payAccount').value=saved;
+  $('payAccountLabel').textContent = m.crypto ? `${m.name} wallet address` : `${m.name} — your account`;
+  $('payAccount').placeholder = m.hint;
+  $('payFormHint').textContent = `Speed: ${m.speed}. Saved on the server and used automatically when you withdraw with this method.`;
+}
+async function loadPayInfo(){
+  try{ paySettings = await api('/api/settings'); }catch(e){ paySettings={}; }
+  const savedId = CRYPTO_METHODS.includes(paySettings.pay_method) ? paySettings.pay_method
+                : (CRYPTO_METHODS.find(id=>savedAccountFor(id)) || 'btc');
+  $('payMethodSel').value=savedId; onPayFormChange();
+  $('payAccount').value=savedAccountFor(savedId)||'';
+  if(savedAccountFor(savedId))
+    $('payInfoSaved').textContent = `✔ Saved: ${methodById(savedId).icon} ${methodById(savedId).name} — ${maskInfo(savedAccountFor(savedId))}`;
+  updateSavedInfoLine();
+}
+function updateSavedInfoLine(){
+  const el=$('wdSavedInfo'); if(!el) return;
+  const acct=savedAccountFor(payoutMethod);
+  el.textContent = acct ? `✔ Using saved info: ${maskInfo(acct)}` : '';
+}
+async function savePayInfo(){
+  if(!requireLogin('save your payout info')) return;
+  const method=$('payMethodSel').value, account=$('payAccount').value.trim();
+  if(!account){ toast('✍️ Enter your account info first'); $('payAccount').focus(); return; }
+  const btn=$('savePayBtn'); btn.disabled=true; btn.textContent='Saving…';
+  try{
+    await api('/api/settings',{method:'POST', body:JSON.stringify({method,account})});
+    await loadPayInfo();
+    $('wdMethod').value=method; onMethodChange();
+    toast(`✅ Payout info saved for ${methodById(method).name}`);
+  }catch(e){ toast('❌ '+e.message); }
+  finally{ btn.disabled=false; btn.textContent='Save my payout info'; }
+}
+function setMethod(m){ $('wdMethod').value = CRYPTO_METHODS.includes(m)?m:'btc'; onMethodChange(); }
+function onMethodChange(){
+  payoutMethod=$('wdMethod').value || 'btc'; $('wdMethod').value=payoutMethod; localStorage.setItem('vp_method',payoutMethod);
+  const crypto=isCrypto();
+  $('cryptoBox').style.display = crypto ? 'block' : 'none';
+  if(crypto){
+    const coin=payoutMethod.toUpperCase();
+    $('walletLabel').textContent = coin==='USDT' ? 'Wallet address (USDT ERC-20, starts 0x)' : `Wallet address (${coin})`;
+    $('wdWallet').value = localStorage.getItem('vp_wallet_'+coin) || paySettings['wallet_'+coin] || CONFIG.CRYPTO_WALLETS[coin] || '';
+    loadRates();
+  }
+  renderStats(); updateCryptoEst(); updateSavedInfoLine();
+}
+async function loadRates(){
+  try{ const r=await api('/api/rates'); livePrices=r.prices||{};
+    if($('cryptoEst') && r.source==='fallback-stale') $('cryptoEst').textContent='⚠️ Rate API unreachable — showing fallback estimate.';
+  }catch(e){ if($('cryptoEst')) $('cryptoEst').textContent='⚠️ Could not load rates.'; }
+  updateCryptoEst();
+}
+function updateCryptoEst(){
+  if(!isCrypto() || !$('cryptoEst')) return;
+  const coin=payoutMethod.toUpperCase(), price=livePrices[coin], avail=+(stats.available ?? stats.earned ?? 0);
+  $('cryptoEst').textContent = price ? `You'd receive ≈ ${(avail/price).toFixed(coin==='USDT'?2:8)} ${coin} (at ${money(price)}). Minimum payout ${money(CONFIG.MIN_PAYOUT)}.` : 'Loading live rates…';
+}
+async function withdraw(){
+  if(!requireLogin('withdraw earnings')) return;
+  const payload={method:payoutMethod}; if(payoutMethod==='paypal') payload.email=CONFIG.PAYPAL_EMAIL;
+  if(isCrypto()){
+    payload.wallet=$('wdWallet').value.trim();
+    if(!payload.wallet && !paySettings['wallet_'+payoutMethod.toUpperCase()]){ toast('₿ Paste your wallet address first'); $('wdWallet').focus(); return; }
+    if(payload.wallet) localStorage.setItem('vp_wallet_'+payoutMethod.toUpperCase(), payload.wallet);
+  }
+  try{ const r=await api('/api/withdraw',{method:'POST', body:JSON.stringify(payload)});
+    toast(r.coin
+      ? `💸 Payout requested: ${money(r.amount)} ≈ ${r.crypto_amount} ${r.coin} → ${String(r.wallet).slice(0,8)}…${String(r.wallet).slice(-4)}`
+      : `💸 Payout requested: ${money(r.amount)} via ${methodById(r.method).name} → ${maskInfo(r.wallet)}${r.provider_status?` • OnePay: ${r.provider_status}`:''}`);
+    await refresh();
+  }catch(e){ toast('🔒 '+e.message); }
+}
+/* ============ NOTIFICATIONS ============ */
+let notifItems=[];
+async function loadNotifs(){
+  if(!currentUser) return;
+  try{ const r=await api('/api/notifications'); notifItems=r.items||[];
+    const b=$('notifBadge');
+    b.textContent=r.unread; b.style.display=r.unread>0?'inline-flex':'none';
+    renderNotifs();
+  }catch(e){}
+}
+function renderNotifs(){
+  const el=$('notifList'); if(!el) return;
+  const ICON={comment:'💬',follow:'👤',payout:'💸'};
+  el.innerHTML = notifItems.length ? notifItems.map(n=>`
+    <div ${n.post_id?`onclick="closeNotifs();viewPost('${n.post_id}')"`:'onclick="closeNotifs()"'} style="padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;${n.is_read?'opacity:.75':'background:rgba(56,189,248,.12);font-weight:700'}">
+      ${ICON[n.type]||'🔔'} ${esc(n.text)} <small style="color:var(--muted);font-weight:400">• ${new Date(+n.created).toLocaleString()}</small>
+    </div>`).join('')
+    : '<p style="color:var(--muted)">No notifications yet. Comments, follows and payout updates will show up here.</p>';
+}
+async function toggleNotifs(){
+  $('notifModal').classList.add('open'); renderNotifs();
+  try{ await api('/api/notifications/read',{method:'POST', body:JSON.stringify({all:1})}); notifItems.forEach(n=>n.is_read=1); $('notifBadge').style.display='none'; renderNotifs(); }catch(e){}
+}
+function closeNotifs(){ $('notifModal').classList.remove('open'); }
+$('notifModal')?.addEventListener('click', e=>{ if(e.target.id==='notifModal') closeNotifs(); });
+setInterval(()=>{ if(currentUser) loadNotifs(); },30000);
+/* ============ SOCIAL: likes / comments / follows / profiles ============ */
+let profileUserId=0;
+async function toggleLike(id){
+  if(!requireLogin('like posts')) return;
+  try{ const r=await api('/api/posts/like',{method:'POST', body:JSON.stringify({id})});
+    const p=posts.find(x=>x.id===id); if(p){ p.liked_by_me=r.liked; p.likes_count=r.likes_count; }
+    renderFeed();
+  }catch(e){ toast('❌ '+e.message); }
+}
+function openComments(id){
+  viewPost(id);
+  setTimeout(()=>{ const s=$('commentsSection'), box=$('viewModal').querySelector('.mbox'); if(s&&box) box.scrollTo({top:s.offsetTop-10,behavior:'smooth'}); $('commentInput')?.focus({preventScroll:true}); },450);
+}
+async function loadComments(id){
+  let list=[]; try{ list=await api('/api/comments?id='+encodeURIComponent(id)); }catch(e){}
+  const el=$('commentList'); if(!el) return;
+  el.innerHTML = list.length ? list.map(cm=>`
+    <div style="padding:9px 0;border-bottom:1px solid var(--line)">
+      <b style="cursor:pointer;text-decoration:underline" onclick="openProfile(${cm.user_id})">@${esc(cm.username)}</b>
+      <small style="color:var(--muted)"> • ${new Date(+cm.created).toLocaleString()}</small>
+      <p style="font-size:16px;margin-top:2px">${esc(cm.body)}</p>
+      ${(currentUser && (currentUser.id===cm.user_id || currentUser.is_admin || (posts.find(x=>x.id===id)||{}).owner_id===currentUser.id))?`<button class="btn ghost sm" style="min-height:36px;padding:4px 10px;margin-top:4px" onclick="delComment(${cm.id},'${id}')">Delete</button>`:''}
+    </div>`).join('')
+    : '<p style="color:var(--muted);font-size:15px">No comments yet — be the first.</p>';
+}
+async function addComment(id){
+  if(!requireLogin('comment')) return;
+  const body=$('commentInput').value.trim(); if(!body) return;
+  try{ await api('/api/comments',{method:'POST', body:JSON.stringify({id,body})});
+    $('commentInput').value=''; await loadComments(id);
+    const p=posts.find(x=>x.id===id); if(p){ p.comments_count=(+p.comments_count||0)+1; renderFeed(); }
+  }catch(e){ toast('❌ '+e.message); }
+}
+async function delComment(cid,postId){
+  try{ await api('/api/comments?id='+cid,{method:'DELETE'});
+    await loadComments(postId);
+    const p=posts.find(x=>x.id===postId); if(p){ p.comments_count=Math.max(0,(+p.comments_count||0)-1); renderFeed(); }
+  }catch(e){ toast('❌ '+e.message); }
+}
+async function openProfile(uid){
+  if(!uid){ toast('No profile for this post'); return; }
+  profileUserId=uid;
+  let r; try{ r=await api('/api/profile?user_id='+uid); }catch(e){ toast('❌ '+e.message); return; }
+  const u=r.user, st=r.stats;
+  $('pfName').textContent = '@'+u.username+(u.is_admin?' 🛡️':'');
+  $('pfStats').textContent = `${st.posts} posts • ${(+st.views).toLocaleString()} views • ${money(st.earned)} earned • ${st.followers} followers • ${st.following} following`;
+  const fb=$('pfFollowBtn');
+  if(currentUser && currentUser.id===uid){ fb.style.display='none'; }
+  else{ fb.style.display=''; fb.textContent = r.following ? '✓ Following (tap to unfollow)' : `Follow @${u.username}`; }
+  $('pfPosts').innerHTML = r.posts.length ? r.posts.map(x=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)">
+      <span>${x.kind==='video'?'🎬':'🖼️'} ${esc(x.title)} <small style="color:var(--muted)">• ${(+x.views).toLocaleString()} views</small></span>
+      <button class="btn sm" onclick="closeProfile();viewPost('${x.id}')">View</button>
+    </div>`).join('') : '<p style="color:var(--muted)">No posts yet.</p>';
+  $('profileModal').classList.add('open');
+}
+function closeProfile(){ $('profileModal').classList.remove('open'); }
+$('profileModal')?.addEventListener('click', e=>{ if(e.target.id==='profileModal') closeProfile(); });
+async function toggleFollow(uid){
+  if(!requireLogin('follow creators')) return;
+  try{ const r=await api('/api/follow',{method:'POST', body:JSON.stringify({user_id:uid})}); await openProfile(uid); toast(r.following?'✔ Following':'Unfollowed'); }
+  catch(e){ toast('❌ '+e.message); }
+}
+/* ============ ADSENSE (fills .adslot boxes once CONFIG is set) ============ */
+function loadAds(){
+  if(!CONFIG.ADSENSE_CLIENT) return;
+  const s=document.createElement('script'); s.async=true; s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+CONFIG.ADSENSE_CLIENT; document.head.appendChild(s);
+  document.querySelectorAll('[data-adslot]').forEach(el=>{
+    el.innerHTML=`<ins class="adsbygoogle" style="display:block" data-ad-client="${CONFIG.ADSENSE_CLIENT}" data-ad-slot="${CONFIG.AD_SLOTS[el.dataset.adslot]||''}" data-ad-format="auto"></ins>`;
+    try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){}
+  });
+}
+/* ============ PUBLIC WATCH PAGE (logged-out shared-link visitors) ============ */
+let pubPost=null, pubCounted=false, pubPlayed=0, pubLast=null, pubPlaying=false, pubSrc='direct';
+async function pubCountView(){
+  if(pubCounted || !pubPost) return; pubCounted=true;
+  try{ const r=await api('/api/views',{method:'POST', body:JSON.stringify({id:pubPost.id,src:pubSrc})});
+    if(r.counted){ pubPost.views=r.views; renderPubMeta(); }
+  }catch(e){}
+}
+function renderPubMeta(){
+  if(!pubPost) return;
+  $('pubMeta').textContent = `by @${pubPost.owner||'owner'} • 👀 ${(+pubPost.views).toLocaleString()} views • ❤️ ${pubPost.likes_count||0} • 💬 ${pubPost.comments_count||0}`;
+  $('pubLikeBtn').textContent = `${pubPost.liked_by_me?'❤️':'🤍'} Like (${pubPost.likes_count||0})`;
+}
+async function loadPubComments(id){
+  let list=[]; try{ list=await api('/api/comments?id='+encodeURIComponent(id)); }catch(e){}
+  $('pubComments').innerHTML = list.length ? list.map(cm=>`
+    <div style="padding:9px 0;border-bottom:1px solid var(--line)">
+      <b>@${esc(cm.username)}</b> <small style="color:var(--muted)">• ${new Date(+cm.created).toLocaleString()}</small>
+      <p style="font-size:16px">${esc(cm.body)}</p>
+    </div>`).join('') : '<p style="color:var(--muted)">No comments yet — log in to start the conversation.</p>';
+}
+function pubLike(){
+  if(!requireLogin('like this post')) return;
+  toggleLike(pubPost.id).then(async ()=>{ try{ const fresh=posts.find(x=>x.id===pubPost.id); if(fresh){ Object.assign(pubPost,fresh); renderPubMeta(); } }catch(e){} });
+}
+function enterPublicMode(p,src){
+  pubPost=p; pubSrc=src||'direct'; pubCounted=false; pubPlayed=0; pubLast=null;
+  document.body.classList.add('public-mode');
+  const sec=$('publicPost'); sec.style.display='block';
+  $('pubTitle').textContent=p.title; $('pubDesc').textContent=p.description||'';
+  $('pubProfileBtn').onclick=()=>openProfile(p.owner_id||0);
+  if(p.kind==='video'){
+    $('pubImg').style.display='none';
+    const v=$('pubVideo'); v.style.display='block'; v.src=p.img; v.poster='https://picsum.photos/seed/'+p.id+'/700/420';
+    $('pubWatchHint').style.display='block'; $('pubWatchHint').textContent='▶ Watch 65% (or 10s) — that view pays the creator';
+    v.play().catch(()=>{});
+  }else{
+    $('pubVideo').style.display='none'; $('pubWatchHint').style.display='none';
+    const im=$('pubImg'); im.style.display='block'; im.src=p.img; im.onerror=()=>imgFallback(im,p.id);
+    pubCountView();
+  }
+  renderPubMeta(); loadPubComments(p.id);
+  window.scrollTo({top:0});
+}
+(function(){
+  const v=$('pubVideo'); if(!v) return;
+  v.addEventListener('play', ()=>{ pubPlaying=true; pubLast=v.currentTime; });
+  v.addEventListener('pause', ()=>{ pubPlaying=false; });
+  v.addEventListener('timeupdate', ()=>{
+    if(pubPlaying && pubLast!=null){ const d=v.currentTime-pubLast; if(d>0&&d<2) pubPlayed+=d; }
+    pubLast=v.currentTime;
+    if(!pubCounted && pubPost){ const pct=v.duration?v.currentTime/v.duration*100:0;
+      $('pubWatchHint').textContent=`▶ Watched ${Math.round(pct)}% • ${Math.floor(pubPlayed)}s played — paid view counts at 65% or 10s`;
+      if(pct>=65 || pubPlayed>=10) pubCountView();
+    }
+  });
+})();
+/* video watch-time tracking: 65% or 10 played seconds = 1 paid view */
+(function(){
+  const v=$('mVideo'); if(!v) return;
+  v.addEventListener('play', ()=>{ watchState.playing=true; watchState.last=v.currentTime; });
+  v.addEventListener('pause', ()=>{ watchState.playing=false; });
+  v.addEventListener('timeupdate', ()=>{
+    if(watchState.playing && watchState.last!=null){ const d=v.currentTime-watchState.last; if(d>0&&d<2) watchState.played+=d; }
+    watchState.last=v.currentTime; updateWatchHint();
+    const pct=v.duration ? v.currentTime/v.duration*100 : 0;
+    if(watchState.id && !watchState.counted && (pct>=65 || watchState.played>=10)) onWatchThreshold();
+  });
+})();
+/* ============ INIT ============ */
+$('fCat').innerHTML = Object.keys(RATES).map(c=>`<option>${c}</option>`).join('');
+function rateHint(){ $('rateHint').textContent = `💸 You earn ${money(RATES[$('fCat').value])} per view with ${$('fCat').value} — that's ${money(RATES[$('fCat').value]*1000)} per 1,000 views.`; }
+$('fCat').addEventListener('change', rateHint); rateHint();
+$('yr').textContent = new Date().getFullYear();
+loadAds();
+fillMethodSelects(); setMethod(payoutMethod); onMediaTypeChange();
+loadAuth().then(async ()=>{ await loadPayInfo(); await refresh();
+  const params0=new URLSearchParams(location.search);
+  const params = new URLSearchParams(location.search);
+  const sharedId = params.get('p'), sharedSrc = params.get('src')||'direct';
+  if(sharedId && posts.find(p=>p.id===sharedId)){
+    const sp=posts.find(p=>p.id===sharedId);
+    if(!currentUser) enterPublicMode(sp,sharedSrc);
+    else setTimeout(()=>viewPost(sharedId,sharedSrc),350);
+  }
+});
+</script>
+</body>
+</html>

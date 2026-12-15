@@ -559,8 +559,11 @@ def restore_from_github():
     """On boot (ephemeral disk): if remote DB exists and local has no users, restore it."""
     if not GH_TOKEN: return
     try:
-        remote=_gh_api("GET", f"/repos/{GH_REPO}/contents/{GH_PATH}")
-        raw=gzip.decompress(base64.b64decode(remote["content"]))
+        # contents API returns empty "content" for files >1MB: use its signed download_url
+        meta=_gh_api("GET", f"/repos/{GH_REPO}/contents/{GH_PATH}")
+        with urllib.request.urlopen(meta["download_url"], timeout=60) as r: encoded=r.read()
+        raw=gzip.decompress(base64.b64decode(encoded))
+        if not raw.startswith(b"SQLite format 3\x00"): raise ValueError("downloaded snapshot is not a SQLite database")
         if _local_user_count()==0:
             tmp=DB+".restore"; open(tmp,"wb").write(raw); os.replace(tmp,DB)
             print("db-sync: restored database from GitHub", flush=True)
@@ -569,10 +572,11 @@ def restore_from_github():
 _last_hash=[None]
 def sync_to_github():
     if not GH_TOKEN: return
+    if _local_user_count()==0: return  # never overwrite a good remote snapshot with an empty DB
     try:
         db().close()  # ensure schema exists before snapshot
         snap=DB+".snap"  # same dir as DB (writable); /tmp may not be on Android
-        s1=sqlite3.connect(DB); d1=sqlite3.connect(snap); s1.backup(d1); d1.close(); s1.close()
+        s1=sqlite3.connect(DB); d1=sqlite3.connect(snap); s1.backup(d1); d1.execute("VACUUM"); d1.commit(); d1.close(); s1.close()
         data=open(snap,"rb").read(); os.remove(snap)
         b64=base64.b64encode(gzip.compress(data)).decode()
         h=hashlib.sha256(b64.encode()).hexdigest()

@@ -2,7 +2,7 @@
 """ViewPay backend v3 — stdlib only. Accounts, per-user balances/payouts, crypto-only withdrawals.
 Run: python3 server.py  (PORT env, default 8000). FIRST registered user becomes admin
 and inherits the legacy posts/earnings/payout info from earlier versions."""
-import base64, gzip, hashlib, json, os, re, secrets, sqlite3, threading, time, traceback, urllib.request
+import base64, gzip, hashlib, json, os, re, secrets, sqlite3, sys, threading, time, traceback, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -610,6 +610,17 @@ def sync_loop():
         sync_to_github(); time.sleep(interval)
 
 if __name__=="__main__":
+    if len(sys.argv)>=4 and sys.argv[1]=="reset-password":
+        # operator recovery: python3 server.py reset-password <username> <new-password>
+        _c=db(); _u=clean_str(sys.argv[2],254).lower()
+        _row=_c.execute("SELECT id FROM users WHERE lower(username)=lower(?)",(_u,)).fetchone()
+        if not _row: print("user not found"); sys.exit(1)
+        if len(sys.argv[3])<8: print("password must be at least 8 characters"); sys.exit(1)
+        _salt,_h=hash_pw(sys.argv[3]); _now=int(time.time()*1000)
+        _c.execute("BEGIN IMMEDIATE")
+        _c.execute("UPDATE users SET pass_salt=?,pass_hash=? WHERE id=?",(_salt,_h,_row["id"]))
+        _c.execute("DELETE FROM sessions WHERE user_id=?",(_row["id"],)); _c.commit(); _c.close()
+        print(f"password reset for {_u} (existing sessions revoked)"); sys.exit(0)
     port=int(os.environ.get("PORT","8000"))
     restore_from_github()
     if GH_TOKEN: threading.Thread(target=sync_loop, daemon=True).start()

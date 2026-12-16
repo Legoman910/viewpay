@@ -347,9 +347,10 @@ code{background:var(--card2);padding:2px 6px;border-radius:6px}
     <button class="btn sm" id="tabLogin" style="flex:1" onclick="openAuth('login')">Log in</button>
     <button class="btn ghost sm" id="tabSignup" style="flex:1" onclick="openAuth('signup')">Sign up</button>
   </div>
-  <div id="authNameWrap"><label>Username (or email when logging in)</label><input id="aUsername" placeholder="yourname" autocomplete="username"></div>
-  <div id="authEmailWrap" style="display:none"><label>Email</label><input id="aEmail" type="email" placeholder="you@email.com" autocomplete="email"></div>
+  <div id="authNameWrap"><label>Username (or email when logging in)</label><input id="aUsername" placeholder="yourname" autocomplete="username" onkeydown="if(event.key==='Enter')doAuth()"></div>
+  <div id="authEmailWrap" style="display:none"><label>Email</label><input id="aEmail" type="email" placeholder="you@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')doAuth()"></div>
   <label>Password</label><input id="aPassword" type="password" placeholder="8+ characters" autocomplete="current-password" onkeydown="if(event.key==='Enter')doAuth()">
+  <div id="authConfirmWrap" style="display:none"><label>Repeat password</label><input id="aPassword2" type="password" placeholder="Repeat it exactly" autocomplete="new-password" onkeydown="if(event.key==='Enter')doAuth()"></div>
   <p id="authErr" style="color:#f87171;font-weight:700;font-size:14px;margin-top:10px;min-height:20px"></p>
   <button class="btn" id="authSubmit" style="width:100%;margin-top:6px" onclick="doAuth()">Log in</button>
   <p style="color:var(--muted);font-size:15px;margin-top:10px" id="authNote">Your earnings, posts and payout info are private to your account. The first account created becomes admin and inherits the existing content.</p>
@@ -444,6 +445,7 @@ function openAuth(mode){
   authMode=mode;
   $('authTitle').textContent = mode==='signup' ? 'Create your account' : 'Log in to ViewPay';
   $('authEmailWrap').style.display = mode==='signup' ? '' : 'none';
+  $('authConfirmWrap').style.display = mode==='signup' ? '' : 'none';
   $('authSubmit').textContent = mode==='signup' ? 'Sign up & start earning' : 'Log in';
   $('tabLogin').className = 'btn sm'+(mode==='login'?'':' ghost');
   $('tabSignup').className = 'btn sm'+(mode==='signup'?'':' ghost');
@@ -457,18 +459,22 @@ async function doAuth(){
   const pw=$('aPassword').value;
   try{
     if(authMode==='signup'){
+      if(pw!==$('aPassword2').value){ $('authErr').textContent='❌ Passwords do not match'; return; }
       await api('/api/auth/register',{method:'POST', body:JSON.stringify({username:$('aUsername').value.trim(), email:$('aEmail').value.trim(), password:pw})});
       toast('🎉 Account created — welcome to ViewPay!');
     }else{
       await api('/api/auth/login',{method:'POST', body:JSON.stringify({identifier:$('aUsername').value.trim(), password:pw})});
       toast('👋 Welcome back!');
     }
-    $('aPassword').value=''; closeAuth();
+    $('aPassword').value=''; const _p2=$('aPassword2'); if(_p2) _p2.value=''; closeAuth();
     document.body.classList.remove('public-mode'); const pp=$('publicPost'); if(pp) pp.style.display='none';
     await loadAuth(); await loadPayInfo(); await refresh();
   }catch(e){ $('authErr').textContent='❌ '+e.message; }
 }
-async function logout(){ try{ await api('/api/auth/logout',{method:'POST', body:'{}'}); }catch(e){} currentUser=null; paySettings={}; updateAuthUI(); await refresh(); toast('👋 Logged out'); }
+async function logout(){ try{ await api('/api/auth/logout',{method:'POST', body:'{}'}); }catch(e){} currentUser=null; paySettings={};
+  ['wdWallet','payAccount'].forEach(id=>{ const el=$(id); if(el) el.value=''; });
+  const ps=$('payInfoSaved'); if(ps) ps.textContent=''; const ws=$('wdSavedInfo'); if(ws) ws.textContent='';
+  updateAuthUI(); await refresh(); toast('👋 Logged out'); }
 async function renderAdmin(){
   if(!currentUser || !currentUser.is_admin) return;
   try{ const users=await api('/api/admin/users');

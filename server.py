@@ -185,6 +185,14 @@ class H(BaseHTTPRequestHandler):
     def _get(self):
         u=urlparse(self.path); q=parse_qs(u.query); c=db()
         try:
+            if u.path=="/ads.txt":
+                pub=os.environ.get("ADSENSE_PUB_ID","").strip()
+                body=(f"google.com, {pub}, DIRECT, f08c47fec0942b38\n" if re.fullmatch(r"pub-\d{10,20}", pub or "") else "")
+                code=200 if body else 404
+                b=body.encode()
+                self.send_response(code); self.send_header("Content-Type","text/plain; charset=utf-8")
+                self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(b)))
+                self.end_headers(); self.wfile.write(b); return
             if u.path=="/api/health":
                 return self.send_json({"ok":True,"service":"viewpay"})
             if u.path=="/api/posts":

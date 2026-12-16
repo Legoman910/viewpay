@@ -378,7 +378,7 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
 /* ============ CONFIG — set these ============ */
 const CONFIG = {
   ADSENSE_CLIENT: "",              // e.g. "ca-pub-1234567890123456" — leave "" until approved
-  AD_SLOTS: {"top":"1111111111","infeed":"2222222222","view":"3333333333"}, // replace with your AdSense slot IDs
+  AD_SLOTS: {"top":"1111111111","infeed":"2222222222","view":"3333333333"}, // replace with your real AdSense slot IDs after approval
   PAYPAL_EMAIL  : "you@example.com",
   CONTACT_EMAIL : "",  // OWNER: set your public contact email here before applying to AdSense (shown on legal pages)
   CRYPTO_WALLETS: {"BTC":"","ETH":"","USDT":"","SOL":""},  // optional: preset YOUR receiving wallets
@@ -1067,82 +1067,20 @@ async function toggleFollow(uid){
 }
 /* ============ ADSENSE (fills .adslot boxes once CONFIG is set) ============ */
 function loadAds(){
-  if(!CONFIG.ADSENSE_CLIENT) return;
-  const s=document.createElement('script'); s.async=true; s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+CONFIG.ADSENSE_CLIENT; document.head.appendChild(s);
+  const client=CONFIG.ADSENSE_CLIENT;
+  if(!client || !/^ca-pub-\d+$/.test(client)) return;  // not configured yet: placeholder boxes stay
+  // verification meta (harmless if already verified another way)
+  const meta=document.createElement('meta'); meta.name='google-adsense-account'; meta.content=client; document.head.appendChild(meta);
+  const sc=document.createElement('script'); sc.async=true;
+  sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+encodeURIComponent(client);
+  sc.crossOrigin='anonymous'; document.head.appendChild(sc);
   document.querySelectorAll('[data-adslot]').forEach(el=>{
-    el.innerHTML=`<ins class="adsbygoogle" style="display:block" data-ad-client="${CONFIG.ADSENSE_CLIENT}" data-ad-slot="${CONFIG.AD_SLOTS[el.dataset.adslot]||''}" data-ad-format="auto"></ins>`;
+    const slot=CONFIG.AD_SLOTS[el.dataset.adslot]||'';
+    if(!slot || /^(\d)\1+$/.test(slot)){ el.innerHTML='<b>ADVERTISEMENT</b>'; return; }  // placeholder slot: keep box, no broken ad call
+    el.innerHTML=`<ins class="adsbygoogle" style="display:block" data-ad-client="${client}" data-ad-slot="${slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
     try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){}
   });
 }
-/* ============ PUBLIC WATCH PAGE (logged-out shared-link visitors) ============ */
-let pubPost=null, pubCounted=false, pubPlayed=0, pubLast=null, pubPlaying=false, pubSrc='direct';
-async function pubCountView(){
-  if(pubCounted || !pubPost) return; pubCounted=true;
-  try{ const r=await api('/api/views',{method:'POST', body:JSON.stringify({id:pubPost.id,src:pubSrc})});
-    if(r.counted){ pubPost.views=r.views; renderPubMeta(); }
-  }catch(e){}
-}
-function renderPubMeta(){
-  if(!pubPost) return;
-  $('pubMeta').textContent = `by @${pubPost.owner||'owner'} • 👀 ${(+pubPost.views).toLocaleString()} views • ❤️ ${pubPost.likes_count||0} • 💬 ${pubPost.comments_count||0}`;
-  $('pubLikeBtn').textContent = `${pubPost.liked_by_me?'❤️':'🤍'} Like (${pubPost.likes_count||0})`;
-}
-async function loadPubComments(id){
-  let list=[]; try{ list=await api('/api/comments?id='+encodeURIComponent(id)); }catch(e){}
-  $('pubComments').innerHTML = list.length ? list.map(cm=>`
-    <div style="padding:9px 0;border-bottom:1px solid var(--line)">
-      <b>@${esc(cm.username)}</b> <small style="color:var(--muted)">• ${new Date(+cm.created).toLocaleString()}</small>
-      <p style="font-size:16px">${esc(cm.body)}</p>
-    </div>`).join('') : '<p style="color:var(--muted)">No comments yet — log in to start the conversation.</p>';
-}
-function pubLike(){
-  if(!requireLogin('like this post')) return;
-  toggleLike(pubPost.id).then(async ()=>{ try{ const fresh=posts.find(x=>x.id===pubPost.id); if(fresh){ Object.assign(pubPost,fresh); renderPubMeta(); } }catch(e){} });
-}
-function enterPublicMode(p,src){
-  pubPost=p; pubSrc=src||'direct'; pubCounted=false; pubPlayed=0; pubLast=null;
-  document.body.classList.add('public-mode');
-  const sec=$('publicPost'); sec.style.display='block';
-  $('pubTitle').textContent=p.title; $('pubDesc').textContent=p.description||'';
-  $('pubProfileBtn').onclick=()=>openProfile(p.owner_id||0);
-  if(p.kind==='video'){
-    $('pubImg').style.display='none';
-    const v=$('pubVideo'); v.style.display='block'; v.src=p.img; v.poster='https://picsum.photos/seed/'+p.id+'/700/420';
-    $('pubWatchHint').style.display='block'; $('pubWatchHint').textContent='▶ Watch 65% (or 10s) — that view pays the creator';
-    v.play().catch(()=>{});
-  }else{
-    $('pubVideo').style.display='none'; $('pubWatchHint').style.display='none';
-    const im=$('pubImg'); im.style.display='block'; im.src=p.img; im.onerror=()=>imgFallback(im,p.id);
-    pubCountView();
-  }
-  renderPubMeta(); loadPubComments(p.id);
-  window.scrollTo({top:0});
-}
-(function(){
-  const v=$('pubVideo'); if(!v) return;
-  v.addEventListener('play', ()=>{ pubPlaying=true; pubLast=v.currentTime; });
-  v.addEventListener('pause', ()=>{ pubPlaying=false; });
-  v.addEventListener('timeupdate', ()=>{
-    if(pubPlaying && pubLast!=null){ const d=v.currentTime-pubLast; if(d>0&&d<2) pubPlayed+=d; }
-    pubLast=v.currentTime;
-    if(!pubCounted && pubPost){ const pct=v.duration?v.currentTime/v.duration*100:0;
-      $('pubWatchHint').textContent=`▶ Watched ${Math.round(pct)}% • ${Math.floor(pubPlayed)}s played — paid view counts at 65% or 10s`;
-      if((pct>=65 && pubPlayed>=5) || pubPlayed>=10) pubCountView();
-    }
-  });
-})();
-/* video watch-time tracking: 65% or 10 played seconds = 1 paid view */
-(function(){
-  const v=$('mVideo'); if(!v) return;
-  v.addEventListener('play', ()=>{ watchState.playing=true; watchState.last=v.currentTime; });
-  v.addEventListener('pause', ()=>{ watchState.playing=false; });
-  v.addEventListener('timeupdate', ()=>{
-    if(watchState.playing && watchState.last!=null){ const d=v.currentTime-watchState.last; if(d>0&&d<2) watchState.played+=d; }
-    watchState.last=v.currentTime; updateWatchHint();
-    const pct=v.duration ? v.currentTime/v.duration*100 : 0;
-    if(watchState.id && !watchState.counted && ((pct>=65 && watchState.played>=5) || watchState.played>=10)) onWatchThreshold();
-  });
-})();
 /* ============ INIT ============ */
 $('fCat').innerHTML = Object.keys(RATES).map(c=>`<option>${c}</option>`).join('');
 function rateHint(){ $('rateHint').textContent = `💸 You earn ${money(RATES[$('fCat').value])} per view with ${$('fCat').value} — that's ${money(RATES[$('fCat').value]*1000)} per 1,000 views.`; }

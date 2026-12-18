@@ -22,7 +22,7 @@ WALLET_RE = {
  "LTC":  r'^(ltc1[a-z0-9]{25,62}|[LM3][a-km-zA-HJ-NP-Z1-9]{26,33})$',
  "XRP":  r'^r[1-9A-HJ-NP-Za-km-z]{25,34}$',
 }
-RATES = {"Comedy":0.02,"Lifestyle":0.02,"Fitness":0.03,"Gaming":0.03,"Tech":0.04,"Reviews/Deals":0.04,"Finance":0.05}
+RATES = {"Comedy":0.002,"Lifestyle":0.002,"Fitness":0.003,"Gaming":0.003,"Tech":0.004,"Reviews/Deals":0.004,"Finance":0.004};
 FALLBACK_USD = {"BTC":97000,"ETH":3400,"SOL":190,"USDT":1.0,"LTC":110,"XRP":2.4}
 BLOCK_SEC = {"BTC":600,"ETH":12,"USDT":12,"SOL":1,"LTC":150,"XRP":4}  # avg seconds to first confirmation (estimate; congestion varies)
 SOURCES = {"tiktok","instagram","facebook","x","whatsapp","youtube","reddit","direct","other"}

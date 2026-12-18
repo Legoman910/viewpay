@@ -238,7 +238,7 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
         <p id="wdSavedInfo" style="color:#4ade80;font-weight:700;font-size:14px;margin-top:8px"></p>
         <div id="payoutList" style="font-size:14px;color:var(--muted);margin-top:10px"></div>
         <br><button class="btn gold" style="width:100%" id="withdrawBtn" onclick="withdraw()">Withdraw to PayPal</button>
-        <p style="color:var(--muted);font-size:14px;margin-top:10px" id="wdNote">Keep sharing to reach $10 — at $0.02/view that's 500 views. One decent TikTok can do that in an afternoon.</p>
+        <p style="color:var(--muted);font-size:14px;margin-top:10px" id="wdNote">Keep sharing to hit the $0.50 minimum — at $0.002–0.004/view that's roughly 125–250 views. One decent TikTok can do that in an afternoon.</p>
         <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
         <h3>Where to share your link</h3>
         <p style="color:var(--muted);font-size:14px;margin-top:6px">TikTok/IG bio • Stories &amp; highlights • Facebook posts/groups • X • Reddit • WhatsApp status • YouTube description. Every click-through that opens your post = a paid view.</p>
@@ -396,7 +396,7 @@ const CONFIG = {
   CRYPTO_WALLETS: {"BTC":"","ETH":"","USDT":"","SOL":""},  // optional: preset YOUR receiving wallets
   MIN_PAYOUT    : 0.50,
 };
-const RATES = { "Comedy":0.02, "Lifestyle":0.02, "Fitness":0.03, "Gaming":0.03, "Tech":0.04, "Finance":0.05, "Reviews/Deals":0.04 };
+const RATES = {"Comedy":0.002,"Lifestyle":0.002,"Fitness":0.003,"Gaming":0.003,"Tech":0.004,"Reviews/Deals":0.004,"Finance":0.004};
 /* ============ BACKEND DATA (server.py / SQLite) ============ */
 let posts = [], events = [], stats = {views:0, earned:0, today:0, posts:0}, sources = [], daily = [], payouts = [];
 let analytics = {posts:[], daily:[]};

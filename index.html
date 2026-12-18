@@ -149,6 +149,8 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
       <button class="btn sm" id="pubLikeBtn" onclick="pubLike()">🤍 Like</button>
       <button class="btn ghost sm" id="pubProfileBtn">👤 Visit creator</button>
       <button class="btn gold sm" style="flex:1" onclick="openAuth('signup')">💸 Create posts & earn per view</button>
+    <button class="btn gold" id="pubSponsorBtn" style="display:none;width:100%" onclick="pubPost&&clickSponsor(pubPost.id)"></button>
+    <p id="pubSponsorNote" style="display:none;font-size:13.5px;color:var(--muted)">Affiliate link — we may earn a commission at no extra cost to you.</p>
     </div>
     <h3 style="margin:22px 0 8px">💬 Comments</h3>
     <div id="pubComments"><p style="color:var(--muted)">Loading comments…</p></div>
@@ -208,10 +210,16 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
         <label>Title *</label><input id="fTitle" placeholder="e.g. 5 phone tricks nobody told you">
         <label>Description</label><textarea id="fDesc" rows="3" placeholder="What will they see? Hook them in one line."></textarea>
         <label>Category (sets your pay per view)</label><select id="fCat"></select>
-        <label>Media type</label><select id="fMediaType" onchange="onMediaTypeChange()"><option value="image">🖼️ Image post</option><option value="video">🎬 Video post</option></select>
+        <label>Media type</label><select id="fMediaType" onchange="onMediaTypeChange()"><option value="image">🖼️ Image post</option><option value="video">🎬 Video post</option><option value="sponsor">🛒 Sponsor / affiliate post</option></select>
         <label id="fMediaLabel">Image URL (or upload below)</label><input id="fImg" placeholder="https://… leave blank for a random image">
         <label id="fFileLabel">Or upload an image</label><input type="file" id="fFile" accept="image/*,video/*">
         <p id="fMediaHint" style="color:var(--muted);font-size:14px;margin-top:6px">Image posts count a paid view as soon as they're opened.</p>
+        <div id="sponsorFields" style="display:none">
+          <label>Product / affiliate link *</label><input id="fAffUrl" placeholder="https://your-affiliate-link.example/product">
+          <label>Product price ($, optional)</label><input id="fAffPrice" type="number" min="0" step="0.01" placeholder="49.99">
+          <label>Button text</label><input id="fCta" placeholder="Check price" maxlength="30">
+          <p style="color:var(--muted);font-size:14px;margin-top:6px">Shown with a Sponsor badge + affiliate disclosure. Commission is paid by the merchant to the link owner — ViewPay tracks the clicks.</p>
+        </div>
         <div class="rate" id="rateHint"></div>
         <br><button class="btn" style="width:100%" id="publishBtn" onclick="createPost()">Publish post →</button>
       </div>
@@ -327,6 +335,10 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
           <button class="btn gold sm" onclick="copyCaption()">Copy caption</button>
         </div>
       </div>
+    </div>
+    <div id="mSponsorBox" style="display:none;margin-top:14px">
+      <button class="btn gold" id="mSponsorBtn" style="width:100%"></button>
+      <p style="font-size:13px;color:var(--muted);margin-top:6px">Affiliate link — we may earn a commission at no extra cost to you.</p>
     </div>
     <p style="margin-top:12px;font-size:14px">👀 Views: <b id="mViews">0</b> &nbsp;•&nbsp; 💸 Earned from this post: <b class="earn" id="mEarn" style="color:var(--acc)">$0.00</b></p>
     <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
@@ -519,10 +531,12 @@ function renderFeed(){
        ? `<div style="position:relative"><video src="${esc(p.img)}" poster="https://picsum.photos/seed/${p.id}/700/420" muted playsinline preload="metadata"></video><span style="position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.75);color:#fff;font-weight:800;font-size:15px;padding:5px 10px;border-radius:999px">▶ VIDEO</span></div>`
        : `<img src="${esc(p.img)}" alt="" loading="lazy" onerror="imgFallback(this,'${p.id}')">`}
      <div class="pbody">
+       ${p.kind==='sponsor'?'<span style="align-self:flex-start;background:#92400e;color:#fff;font-size:12px;font-weight:900;letter-spacing:.06em;padding:3px 9px;border-radius:999px">SPONSORED</span>':''}
        <div class="ptitle">${esc(p.title)}</div>
        <p class="pdesc">${esc(p.description||'')}</p>
        <div class="pmeta"><span>👀 ${(+p.views).toLocaleString()} views</span><span class="earn">💸 ${money(p.earned)}</span></div>
        <div class="pmeta"><span style="cursor:pointer;text-decoration:underline" onclick="openProfile(${p.owner_id||0})">by @${esc(p.owner||'owner')}</span><span>${esc(p.cat)} • ${money(RATES[p.cat]||0.02)}/view</span></div>
+       ${p.kind==='sponsor'?`<button class="btn gold" style="width:100%;margin-top:10px" onclick="clickSponsor('${p.id}')">🛒 ${esc(p.cta_text||'Check price')}${p.aff_price?' — '+money(p.aff_price):''} ↗</button><p style="font-size:13px;color:var(--muted)">Affiliate link — we may earn a commission. ${p.clicks||0} clicks</p>`:''}
        <div class="prow">
          <button class="btn sm" onclick="viewPost('${p.id}')">View</button>
          <button class="btn ghost sm" onclick="toggleLike('${p.id}')">${p.liked_by_me?'❤️':'🤍'} ${p.likes_count||0}</button>
@@ -652,7 +666,7 @@ function renderAnalytics(){
         <b style="font-size:17px">${x.kind==='video'?'🎬':'🖼️'} ${esc(x.title)} ${bestEarned>0 && +x.earned===bestEarned?'🏆':''}</b>
         <span style="color:#4ade80;font-weight:900;font-size:19px">${money(x.earned)}</span>
       </div>
-      <p style="color:var(--muted);font-size:15px;margin-top:4px">👀 ${(+x.views).toLocaleString()} views • ❤️ ${x.likes||0} • 💬 ${x.comments||0}</p>
+      <p style="color:var(--muted);font-size:15px;margin-top:4px">👀 ${(+x.views).toLocaleString()} views • ❤️ ${x.likes||0} • 💬 ${x.comments||0}${x.kind==='sponsor'?` • 🖱️ ${x.clicks||0} clicks`:''}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${srcs||'<span style="color:var(--muted);font-size:14px">No views yet</span>'}</div>
     </div>`;
   }).join('');
@@ -680,12 +694,13 @@ function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block';
 /* ============ CORE ============ */
 function onMediaTypeChange(){
   $('fFile').value='';  // never carry an image file into a video post (or vice versa)
-  const v=$('fMediaType').value==='video';
+  const mt=$('fMediaType').value, v=mt==='video';
+  $('sponsorFields').style.display = mt==='sponsor' ? '' : 'none';
   $('fMediaLabel').textContent = v ? 'Video URL (.mp4 link)' : 'Image URL (or upload below)';
   $('fImg').placeholder = v ? 'https://…/video.mp4 — or upload below / leave blank for sample' : 'https://… leave blank for a random image';
   $('fFileLabel').textContent = v ? 'Or upload a video (max 2.5MB)' : 'Or upload an image';
   $('fFile').accept = v ? 'video/*' : 'image/*';
-  $('fMediaHint').textContent = v ? 'Video posts pay only after 65% watched or 10 seconds played.' : "Image posts count a paid view as soon as they're opened.";
+  $('fMediaHint').textContent = v ? 'Video posts pay only after 65% watched or 10 seconds played.' : (mt==='sponsor' ? 'Sponsor posts show an affiliate CTA — clicks are tracked separately from views.' : "Image posts count a paid view as soon as they're opened.");
 }
 let publishing=false;
 async function createPost(){
@@ -697,10 +712,12 @@ async function createPost(){
   const done=()=>{ publishing=false; btn.disabled=false; btn.textContent='Publish post →'; };
   const file = $('fFile').files[0];
   const kind = $('fMediaType').value;
+  const aff_url=$('fAffUrl').value.trim(), aff_price=$('fAffPrice').value, cta_text=$('fCta').value.trim()||'Check price';
+  if(kind==='sponsor' && !/^https?:\/\//.test(aff_url)){ toast('🛒 Add your product/affiliate link first'); publishing=false; btn.disabled=false; btn.textContent='Publish post →'; return; }
   const finish = async img => {
     try{
-      await api('/api/posts',{method:'POST', body:JSON.stringify({title, description:$('fDesc').value.trim(), cat:$('fCat').value, img, kind})});
-      $('fTitle').value=''; $('fDesc').value=''; $('fImg').value=''; $('fFile').value='';
+      await api('/api/posts',{method:'POST', body:JSON.stringify({title, description:$('fDesc').value.trim(), cat:$('fCat').value, img, kind, aff_url, aff_price: aff_price==='' ? null : +aff_price, cta_text})});
+      $('fTitle').value=''; $('fDesc').value=''; $('fImg').value=''; $('fFile').value=''; $('fAffUrl').value=''; $('fAffPrice').value=''; $('fCta').value='';
       await refresh(); toast('✅ Published on the server! Copy its link and share it.');
       document.getElementById('feed').scrollIntoView({behavior:'smooth'});
     }catch(e){ toast('❌ '+e.message); } finally{ done(); }
@@ -736,6 +753,9 @@ function fillModal(p,res,keepWatch){
   $('shareCaption').value=captionFor(p);
   $('mQr').src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data='+encodeURIComponent(shareLink(p,'instagram'));
   $('mShare').onclick=()=>copyLink(p.id,'tiktok');
+  const sb=$('mSponsorBox');
+  if(p.kind==='sponsor'){ sb.style.display='block'; const b=$('mSponsorBtn'); b.textContent=`🛒 ${p.cta_text||'Check price'}${p.aff_price?' — '+money(p.aff_price):''} ↗`; b.onclick=()=>clickSponsor(p.id); }
+  else sb.style.display='none';
   updateWatchHint();
 }
 function updateWatchHint(){
@@ -1004,6 +1024,12 @@ function sendContact(){
 
 /* ============ SOCIAL: likes / comments / follows / profiles ============ */
 let profileUserId=0;
+function clickSponsor(id){
+  const p=posts.find(x=>x.id===id) || pubPost;
+  if(!p || !p.aff_url) return;
+  window.open(p.aff_url,'_blank','noopener');  // open first (popup blockers), then record the click
+  api('/api/posts/click',{method:'POST', body:JSON.stringify({id})}).then(r=>{ if(p) p.clicks=r.clicks; }).catch(()=>{});
+}
 async function toggleLike(id){
   if(!requireLogin('like posts')) return;
   try{ const r=await api('/api/posts/like',{method:'POST', body:JSON.stringify({id})});
@@ -1081,6 +1107,78 @@ function loadAds(){
     try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){}
   });
 }
+/* ============ PUBLIC WATCH PAGE (logged-out shared-link visitors) ============ */
+let pubPost=null, pubCounted=false, pubPlayed=0, pubLast=null, pubPlaying=false, pubSrc='direct';
+async function pubCountView(){
+  if(pubCounted || !pubPost) return; pubCounted=true;
+  try{ const r=await api('/api/views',{method:'POST', body:JSON.stringify({id:pubPost.id,src:pubSrc})});
+    if(r.counted){ pubPost.views=r.views; renderPubMeta(); }
+  }catch(e){}
+}
+function renderPubMeta(){
+  if(!pubPost) return;
+  $('pubMeta').textContent = `by @${pubPost.owner||'owner'} • 👀 ${(+pubPost.views).toLocaleString()} views • ❤️ ${pubPost.likes_count||0} • 💬 ${pubPost.comments_count||0}`;
+  $('pubLikeBtn').textContent = `${pubPost.liked_by_me?'❤️':'🤍'} Like (${pubPost.likes_count||0})`;
+}
+async function loadPubComments(id){
+  let list=[]; try{ list=await api('/api/comments?id='+encodeURIComponent(id)); }catch(e){}
+  $('pubComments').innerHTML = list.length ? list.map(cm=>`
+    <div style="padding:9px 0;border-bottom:1px solid var(--line)">
+      <b style="cursor:pointer;text-decoration:underline" onclick="openProfile(${cm.user_id})">@${esc(cm.username)}</b> <small style="color:var(--muted)">• ${new Date(+cm.created).toLocaleString()}</small>
+      <p style="font-size:16px">${esc(cm.body)}</p>
+    </div>`).join('') : '<p style="color:var(--muted)">No comments yet — log in to start the conversation.</p>';
+}
+function pubLike(){
+  if(!requireLogin('like this post')) return;
+  toggleLike(pubPost.id).then(()=>{ const fresh=posts.find(x=>x.id===pubPost.id); if(fresh){ Object.assign(pubPost,fresh); renderPubMeta(); } });
+}
+function enterPublicMode(p,src){
+  pubPost=p; pubSrc=src||'direct'; pubCounted=false; pubPlayed=0; pubLast=null;
+  document.body.classList.add('public-mode');
+  const sec=$('publicPost'); sec.style.display='block';
+  $('pubTitle').textContent=p.title; $('pubDesc').textContent=p.description||'';
+  $('pubProfileBtn').onclick=()=>openProfile(p.owner_id||0);
+  const pb=$('pubSponsorBtn'), pn=$('pubSponsorNote');
+  if(p.kind==='sponsor' && pb){ pb.style.display=''; pn.style.display=''; pb.textContent=`🛒 ${p.cta_text||'Check price'}${p.aff_price?' — '+money(p.aff_price):''} ↗`; pb.onclick=()=>clickSponsor(p.id); }
+  else if(pb){ pb.style.display='none'; pn.style.display='none'; }
+  if(p.kind==='video'){
+    $('pubImg').style.display='none';
+    const v=$('pubVideo'); v.style.display='block'; v.src=p.img; v.poster='https://picsum.photos/seed/'+p.id+'/700/420';
+    $('pubWatchHint').style.display='block'; $('pubWatchHint').textContent='▶ Watch 65% (or 10s) — that view pays the creator';
+    v.play().catch(()=>{});
+  }else{
+    $('pubVideo').style.display='none'; $('pubWatchHint').style.display='none';
+    const im=$('pubImg'); im.style.display='block'; im.src=p.img; im.onerror=()=>imgFallback(im,p.id);
+    pubCountView();
+  }
+  renderPubMeta(); loadPubComments(p.id);
+  window.scrollTo({top:0});
+}
+(function(){
+  const v=$('pubVideo'); if(!v) return;
+  v.addEventListener('play', ()=>{ pubPlaying=true; pubLast=v.currentTime; });
+  v.addEventListener('pause', ()=>{ pubPlaying=false; });
+  v.addEventListener('timeupdate', ()=>{
+    if(pubPlaying && pubLast!=null){ const d=v.currentTime-pubLast; if(d>0&&d<2) pubPlayed+=d; }
+    pubLast=v.currentTime;
+    if(!pubCounted && pubPost){ const pct=v.duration?v.currentTime/v.duration*100:0;
+      $('pubWatchHint').textContent=`▶ Watched ${Math.round(pct)}% • ${Math.floor(pubPlayed)}s played — paid view counts at 65% watched or 10s played`;
+      if((pct>=65 && pubPlayed>=5) || pubPlayed>=10) pubCountView();
+    }
+  });
+})();
+/* modal video watch-time: 65% actually watched or 10 played seconds = 1 paid view */
+(function(){
+  const v=$('mVideo'); if(!v) return;
+  v.addEventListener('play', ()=>{ watchState.playing=true; watchState.last=v.currentTime; });
+  v.addEventListener('pause', ()=>{ watchState.playing=false; });
+  v.addEventListener('timeupdate', ()=>{
+    if(watchState.playing && watchState.last!=null){ const d=v.currentTime-watchState.last; if(d>0&&d<2) watchState.played+=d; }
+    watchState.last=v.currentTime; updateWatchHint();
+    const pct=v.duration ? v.currentTime/v.duration*100 : 0;
+    if(watchState.id && !watchState.counted && ((pct>=65 && watchState.played>=5) || watchState.played>=10)) onWatchThreshold();
+  });
+})();
 /* ============ INIT ============ */
 $('fCat').innerHTML = Object.keys(RATES).map(c=>`<option>${c}</option>`).join('');
 function rateHint(){ $('rateHint').textContent = `💸 You earn ${money(RATES[$('fCat').value])} per view with ${$('fCat').value} — that's ${money(RATES[$('fCat').value]*1000)} per 1,000 views.`; }

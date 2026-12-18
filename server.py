@@ -79,6 +79,7 @@ def db():
                     if col not in cols: c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
                 addcol("events","src","TEXT DEFAULT 'direct'"); addcol("events","user_id","INT")
                 addcol("posts","owner_id","INT"); addcol("posts","kind","TEXT DEFAULT 'image'"); addcol("posts","created","INT")
+                addcol("posts","aff_url","TEXT"); addcol("posts","aff_price","REAL"); addcol("posts","cta_text","TEXT"); addcol("posts","clicks","INT DEFAULT 0")
                 c.execute("UPDATE posts SET created=? WHERE created IS NULL",(int(time.time()*1000),))
                 for col,typ in [("method","TEXT DEFAULT 'paypal'"),("coin","TEXT"),("wallet","TEXT"),("crypto_amount","REAL"),
                                 ("provider","TEXT"),("provider_id","TEXT"),("provider_status","TEXT"),("external_id","TEXT"),("user_id","INT"),
@@ -247,7 +248,7 @@ class H(BaseHTTPRequestHandler):
                     global_scope = me["is_admin"] and q.get("scope",[""])[0]=="global"
                     tuid = -1 if global_scope else uid
                     posts_a=[dict(r) for r in c.execute(
-                        """SELECT p.id,p.title,p.kind,p.views,p.earned,
+                        """SELECT p.id,p.title,p.kind,p.views,p.earned,p.clicks,
                            (SELECT COUNT(*) FROM likes WHERE post_id=p.id) AS likes,
                            (SELECT COUNT(*) FROM comments WHERE post_id=p.id) AS comments
                            FROM posts p WHERE (?=-1 OR p.owner_id=?) ORDER BY p.earned DESC""",(tuid,uid))]
@@ -357,7 +358,15 @@ class H(BaseHTTPRequestHandler):
                 title=clean_str(data.get("title"),200)
                 if not title: return self.send_json({"error":"title required"},400)
                 cat=data.get("cat") if data.get("cat") in RATES else "Lifestyle"
-                kind=data.get("kind") if data.get("kind") in ("image","video") else "image"
+                kind=data.get("kind") if data.get("kind") in ("image","video","sponsor") else "image"
+                aff_url=clean_str(data.get("aff_url"),500); cta_text=clean_str(data.get("cta_text"),30) or "Check price"
+                try: aff_price=float(data.get("aff_price")) if data.get("aff_price") not in (None,"") else None
+                except Exception: aff_price=None
+                if aff_price is not None and not (0<=aff_price<=100000): aff_price=None
+                if kind=="sponsor":
+                    if not re.match(r'^https?://', aff_url): return self.send_json({"error":"sponsor posts need a valid product/affiliate link (https://...)"},400)
+                else:
+                    aff_url=None; aff_price=None
                 img=clean_str(data.get("img"),2_000_000)
                 pat=r'^(https?://|data:video/)' if kind=="video" else r'^(https?://|data:image/)'
                 if img and not re.match(pat, img): img=""
@@ -367,8 +376,8 @@ class H(BaseHTTPRequestHandler):
                     pid="p"+secrets.token_hex(5)+str(int(time.time()))[-4:]
                     try:
                         c.execute("BEGIN IMMEDIATE")
-                        c.execute("INSERT INTO posts(id,title,description,cat,img,owner_id,kind,created) VALUES(?,?,?,?,?,?,?,?)",
-                                  (pid,title,clean_str(data.get("description"),500),cat,img or f"https://picsum.photos/seed/{pid}/700/420",me["id"],kind,int(time.time()*1000)))
+                        c.execute("INSERT INTO posts(id,title,description,cat,img,owner_id,kind,created,aff_url,aff_price,cta_text,clicks) VALUES(?,?,?,?,?,?,?,?,?,?,?,0)",
+                                  (pid,title,clean_str(data.get("description"),500),cat,img or f"https://picsum.photos/seed/{pid}/700/420",me["id"],kind,int(time.time()*1000),aff_url,aff_price,cta_text if kind=="sponsor" else None))
                         c.commit(); break
                     except sqlite3.IntegrityError: c.rollback()
                 else: return self.send_json({"error":"could not allocate post id"},500)
@@ -394,6 +403,20 @@ class H(BaseHTTPRequestHandler):
                 c.commit()
                 row=dict(c.execute("SELECT * FROM posts WHERE id=?",(pid,)).fetchone())
                 return self.send_json({"counted":True,"views":row["views"],"earned":round(row["earned"],2),"rate":rate})
+            if u.path=="/api/posts/click":
+                pid=clean_str(data.get("id"),64)
+                c.execute("BEGIN IMMEDIATE")
+                row=c.execute("SELECT kind,clicks FROM posts WHERE id=?",(pid,)).fetchone()
+                if not row: c.rollback(); return self.send_json({"error":"no such post"},404)
+                if row["kind"]!="sponsor": c.rollback(); return self.send_json({"error":"not a sponsor post"},400)
+                now=int(time.time()*1000); ip=self.ip(); hitkey="click:"+pid
+                hit=c.execute("SELECT t FROM hits WHERE postId=? AND ip=?",(hitkey,ip)).fetchone()
+                if hit and now-hit[0]<60000:
+                    c.rollback(); return self.send_json({"counted":False,"clicks":row["clicks"]})
+                c.execute("INSERT OR REPLACE INTO hits(postId,ip,t) VALUES(?,?,?)",(hitkey,ip,now))
+                c.execute("UPDATE posts SET clicks=clicks+1 WHERE id=?",(pid,)); c.commit()
+                n=c.execute("SELECT clicks FROM posts WHERE id=?",(pid,)).fetchone()[0]
+                return self.send_json({"counted":True,"clicks":n})
             if u.path=="/api/posts/like":
                 me=self.require_user(c)
                 if not me: return

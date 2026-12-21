@@ -14,7 +14,7 @@ The app is one Python file + one HTML file, stdlib only (no pip installs).
 
 ## Option B — Any Docker host (Railway, Fly.io, a VPS)
     docker build -t viewpay .
-    docker run -d -p 8000:8000 -v viewpay-data:/data -e ONEPAY_TOKEN=sk_live_... viewpay
+    docker run -d -p 8000:8000 -v viewpay-data:/data -e HOST=0.0.0.0 viewpay
 The `/data` volume keeps the SQLite database across restarts.
 
 ## Option C — Your own server / Termux tunnel (quick test only)

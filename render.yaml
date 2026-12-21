@@ -9,6 +9,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.0"
+      - key: HOST
+        value: "0.0.0.0"
 # For a persistent database on Render, attach a 1GB persistent disk
 # mounted at /var/data, then set env var DATA_DIR=/var/data.
 # (Free-plan disks are not available on every account; without a disk

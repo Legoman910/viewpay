@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """ViewPay backend v3 — stdlib only. Accounts, per-user balances/payouts, crypto-only withdrawals.
-Run: python3 server.py  (PORT env, default 8000). FIRST registered user becomes admin
+Run: python3 server.py  (PORT env, default 8000; HOST env, default 127.0.0.1 local-only.
+Set HOST=0.0.0.0 to expose on the LAN.) FIRST registered user becomes admin
 and inherits the legacy posts/earnings/payout info from earlier versions."""
 import base64, gzip, hashlib, json, os, re, secrets, sqlite3, sys, threading, time, traceback, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -652,8 +653,9 @@ if __name__=="__main__":
         _c.execute("UPDATE users SET pass_salt=?,pass_hash=? WHERE id=?",(_salt,_h,_row["id"]))
         _c.execute("DELETE FROM sessions WHERE user_id=?",(_row["id"],)); _c.commit(); _c.close()
         print(f"password reset for {_u} (existing sessions revoked)"); sys.exit(0)
+    host=os.environ.get("HOST","127.0.0.1").strip() or "127.0.0.1"
     port=int(os.environ.get("PORT","8000"))
     restore_from_github()
     if GH_TOKEN: threading.Thread(target=sync_loop, daemon=True).start()
-    print(f"ViewPay v3 (accounts) running at http://0.0.0.0:{port} (db: {DB})")
-    ThreadingHTTPServer(("0.0.0.0",port),H).serve_forever()
+    print(f"ViewPay v3 (accounts) running at http://{host}:{port} (db: {DB})")
+    ThreadingHTTPServer((host,port),H).serve_forever()

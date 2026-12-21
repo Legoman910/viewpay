@@ -45,10 +45,10 @@ sleep 3   # minimum dwell for image posts
 curl -X POST localhost:8000/api/views -d "{\"id\":\"seed1\",\"token\":\"$TOK\"}" -H 'Content-Type: application/json'
 curl localhost:8000/api/stats        # views +1, earned += Tech rate
 ```
-Or run the full suite: `python3 -m unittest tests.test_api -v` (22 tests, isolated temp DB).
+Or run the full suite: `python3 -m unittest tests.test_api -v` (23 tests, isolated temp DB).
 
 ## Crypto withdrawals
-Payout panel now offers **PayPal or Crypto** (BTC, ETH, USDT ERC-20, SOL).
+Payout panel offers crypto (BTC, ETH, USDT ERC-20, SOL, LTC, XRP; DOGE operator-only).
 - `GET /api/rates` fetches live USD prices from CoinGecko (60s cache, labeled fallback if offline).
 - `POST /api/withdraw {method:"crypto", coin, wallet}` — wallet format is validated per coin,
   the USD→crypto amount is computed **server-side** from the live price, and the claimed
@@ -57,7 +57,7 @@ Payout panel now offers **PayPal or Crypto** (BTC, ETH, USDT ERC-20, SOL).
   `index.html` to pre-fill your own receiving addresses.
 
 ## Crypto payouts (manual send, timer-tracked)
-Withdrawals are crypto-only (BTC, ETH, USDT, SOL, LTC, XRP): the exact crypto amount
+Withdrawals are crypto-only (BTC, ETH, USDT, SOL, LTC, XRP, and DOGE for the operator/admin only — non-admin DOGE wallet saves/withdrawals are rejected server-side): the exact crypto amount
 is computed server-side from live rates and recorded against the user's saved wallet.
 The actual send happens from the owner's exchange/wallet; recording the tx hash via
 POST /api/payouts/action (action=send) starts the confirmation timer, and action=confirm

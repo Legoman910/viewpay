@@ -224,7 +224,7 @@ body.logged-in .guest-only{display:none!important}
 
 <section id="payways" class="dash creator-only">
     <h2>Ways to get paid</h2>
-    <p class="sub">Crypto only — pick your coin, add <b>your wallet</b> once, and withdrawals use it automatically. BTC, ETH, USDT, SOL, LTC or XRP.</p>
+    <p class="sub">Crypto only — pick your coin, add <b>your wallet</b> once, and withdrawals use it automatically. BTC, ETH, USDT, SOL, LTC or XRP. DOGE payouts are operator-only.</p>
     <div class="panel" style="margin-bottom:18px">
       <h3>My payout info</h3>
       <label>Payment method</label><select id="payMethodSel" onchange="onPayFormChange()"></select>
@@ -427,9 +427,10 @@ const METHODS = [
  {id:'sol',icon:'◎',name:'Solana',hint:'SOL wallet address',speed:'Seconds',crypto:1},
  {id:'ltc',icon:'Ł',name:'Litecoin',hint:'LTC wallet address',speed:'Minutes',crypto:1},
  {id:'xrp',icon:'✕',name:'XRP',hint:'XRP wallet (r…)',speed:'Seconds',crypto:1},
+ {id:'doge',icon:'Ð',name:'Dogecoin (operator only)',hint:'DOGE wallet address (D…)',speed:'~1 min',crypto:1},
 ];
 const CRYPTO_METHODS = METHODS.filter(m=>m.crypto).map(m=>m.id);
-const BLOCK_SEC = {"BTC":600,"ETH":12,"USDT":12,"SOL":1,"LTC":150,"XRP":4};  // est. seconds to first confirmation
+const BLOCK_SEC = {"BTC":600,"ETH":12,"USDT":12,"SOL":1,"LTC":150,"XRP":4,"DOGE":60};  // est. seconds to first confirmation
 let payoutMethod = localStorage.getItem('vp_method') || 'btc';
 if(!CRYPTO_METHODS.includes(payoutMethod)) payoutMethod='btc';  // legacy non-crypto choices normalize to BTC
 let currentUser = null, authMode = 'login';
@@ -823,7 +824,7 @@ const methodById = id => METHODS.find(m=>m.id===id) || METHODS[0];
 const isCrypto = id => CRYPTO_METHODS.includes(id||payoutMethod);
 function maskInfo(v){ if(!v||v.length<6) return v||''; return v.slice(0,3)+'…'+v.slice(-3); }
 function fillMethodSelects(){
-  const cryptoOnly = METHODS.filter(m=>m.crypto);
+  const cryptoOnly = METHODS.filter(m=>m.crypto && (m.id!=='doge' || (currentUser&&currentUser.is_admin)));
   const opts = cryptoOnly.map(m=>`<option value="${m.id}">${m.icon} ${m.name}</option>`).join('');
   $('wdMethod').innerHTML=opts; $('payMethodSel').innerHTML=opts;
   $('payGrid').innerHTML = cryptoOnly.map(m=>`
@@ -851,6 +852,7 @@ function onPayFormChange(){
   $('payFormHint').textContent = `Speed: ${m.speed}. Saved on the server and used automatically when you withdraw with this method.`;
 }
 async function loadPayInfo(){
+  fillMethodSelects();  // refresh coin list for current auth state (DOGE is admin-only)
   try{ paySettings = await api('/api/settings'); }catch(e){ paySettings={}; }
   const savedId = CRYPTO_METHODS.includes(paySettings.pay_method) ? paySettings.pay_method
                 : (CRYPTO_METHODS.find(id=>savedAccountFor(id)) || 'btc');

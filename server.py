@@ -17,8 +17,9 @@ IP_VIEW_MAX_PER_MIN = 20      # counted views per IP across all posts
 MAX_BODY = 3_000_000
 SESSION_TTL = 30*24*3600*1000
 TRUST_PROXY = os.environ.get("TRUST_PROXY") == "1"
-COINS = {"BTC":"bitcoin","ETH":"ethereum","SOL":"solana","USDT":"tether","LTC":"litecoin","XRP":"ripple"}
-PAYOUT_METHODS = {"btc","eth","usdt","sol","ltc","xrp"}  # crypto only
+COINS = {"BTC":"bitcoin","ETH":"ethereum","SOL":"solana","USDT":"tether","LTC":"litecoin","XRP":"ripple","DOGE":"dogecoin"}
+PAYOUT_METHODS = {"btc","eth","usdt","sol","ltc","xrp","doge"}  # crypto only; doge is admin-only (enforced below)
+ADMIN_ONLY_METHODS = {"doge"}
 WALLET_RE = {
  "BTC":  r'^(bc1[a-z0-9]{25,62}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$',
  "ETH":  r'^0x[a-fA-F0-9]{40}$',
@@ -26,10 +27,11 @@ WALLET_RE = {
  "SOL":  r'^[1-9A-HJ-NP-Za-km-z]{32,44}$',
  "LTC":  r'^(ltc1[a-z0-9]{25,62}|[LM3][a-km-zA-HJ-NP-Z1-9]{26,33})$',
  "XRP":  r'^r[1-9A-HJ-NP-Za-km-z]{25,34}$',
+ "DOGE": r'^D[1-9A-HJ-NP-Za-km-z]{32,33}$',
 }
 RATES = {"Comedy":0.002,"Lifestyle":0.002,"Fitness":0.003,"Gaming":0.003,"Tech":0.004,"Reviews/Deals":0.004,"Finance":0.004};
-FALLBACK_USD = {"BTC":97000,"ETH":3400,"SOL":190,"USDT":1.0,"LTC":110,"XRP":2.4}
-BLOCK_SEC = {"BTC":600,"ETH":12,"USDT":12,"SOL":1,"LTC":150,"XRP":4}  # avg seconds to first confirmation (estimate; congestion varies)
+FALLBACK_USD = {"BTC":97000,"ETH":3400,"SOL":190,"USDT":1.0,"LTC":110,"XRP":2.4,"DOGE":0.15}
+BLOCK_SEC = {"BTC":600,"ETH":12,"USDT":12,"SOL":1,"LTC":150,"XRP":4,"DOGE":60}  # avg seconds to first confirmation (estimate; congestion varies)
 SOURCES = {"tiktok","instagram","facebook","x","whatsapp","youtube","reddit","direct","other"}
 SEED = [
  ("seed1","5 phone settings to turn off right now","Your battery and privacy will thank you. #3 is the one nobody knows.","Tech","https://picsum.photos/seed/phone9/700/420"),
@@ -100,12 +102,13 @@ def db():
                 c.execute("""INSERT OR IGNORE INTO posts(id,title,description,cat,img,kind) VALUES(?,?,?,?,?,?)""",
                           ("seed5","Welcome to ViewPay 🚀","This is your live site. Tap Share Kit on any post, paste the link on TikTok/IG/Facebook, and every view pays you. Set your crypto wallet under Crypto Ways to Pay.","Lifestyle","https://picsum.photos/seed/welcome9/700/420","image"))
                 c.execute("UPDATE posts SET owner_id=(SELECT MIN(id) FROM users) WHERE id IN ('seed4','seed5') AND owner_id IS NULL")
-                _bw=os.environ.get("BTC_WALLET","").strip()  # set from owner's existing local wallet; absence = no-op
-                if _bw:
+                for _envk,_coin in [("BTC_WALLET","BTC"),("DOGE_WALLET","DOGE")]:  # operator's own wallets by env; absence = no-op
+                    _bw=os.environ.get(_envk,"").strip()
+                    if not _bw: continue
                     _adm=c.execute("SELECT id FROM users WHERE is_admin=1 ORDER BY id LIMIT 1").fetchone()
                     if _adm:
                         _now=int(time.time()*1000)
-                        for _k,_v in [(f"{_adm[0]}:wallet_BTC",_bw),(f"{_adm[0]}:account_btc",_bw)]:
+                        for _k,_v in [(f"{_adm[0]}:wallet_{_coin}",_bw),(f"{_adm[0]}:account_{_coin.lower()}",_bw)]:
                             c.execute("INSERT OR IGNORE INTO settings(k,v,updated) VALUES(?,?,?)",(_k,_v,_now))
                 c.commit()
                 _DB_READY=True
@@ -533,6 +536,7 @@ class H(BaseHTTPRequestHandler):
                 if not me: return
                 method=clean_str(data.get("method"),32).lower(); account=clean_str(data.get("account"),200)
                 if method not in PAYOUT_METHODS: return self.send_json({"error":"unknown payout method"},400)
+                if method in ADMIN_ONLY_METHODS and not me["is_admin"]: return self.send_json({"error":"DOGE payouts are operator-only"},403)
                 if not account: return self.send_json({"error":"account info required"},400)
                 if method.upper() in COINS and not re.match(WALLET_RE[method.upper()], account):
                     return self.send_json({"error":f"invalid {method.upper()} wallet address"},400)
@@ -579,6 +583,7 @@ class H(BaseHTTPRequestHandler):
                 uid=me["id"]
                 method=clean_str(data.get("method"),32).lower() or "paypal"
                 if method not in PAYOUT_METHODS: return self.send_json({"error":"unknown payout method"},400)
+                if method in ADMIN_ONLY_METHODS and not me["is_admin"]: return self.send_json({"error":"DOGE payouts are operator-only"},403)
                 coin=None; wallet=None; crypto_amount=None; email=clean_str(data.get("email"),254)
                 if method.upper() in COINS:
                     coin=method.upper()

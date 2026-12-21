@@ -285,6 +285,7 @@ class ViewPayTests(unittest.TestCase):
         code, body = self.anon.get("/api/rates")
         self.assertEqual(code, 200)
         self.assertIn("BTC", body["prices"])
+        self.assertIn("DOGE", body["prices"])
         self.assertGreater(body["prices"]["BTC"], 0)
 
     def test_19_delete_post_permissions(self):
@@ -330,6 +331,40 @@ class ViewPayTests(unittest.TestCase):
         code, r = self.bob.post("/api/views", {"id": "seed4", "token": tok["token"]})
         self.assertEqual(code, 200, r)
         self.assertTrue(r["counted"])
+
+    def test_23_doge_is_admin_only(self):
+        doge_addr = "D" + "1" * 33  # valid-format Dogecoin address (34 chars, base58)
+        # non-admin cannot save a DOGE wallet or withdraw in DOGE
+        code, _ = self.bob.post("/api/settings", {"method": "doge", "account": doge_addr})
+        self.assertEqual(code, 403)
+        code, _ = self.bob.post("/api/withdraw", {"method": "doge", "wallet": doge_addr})
+        self.assertEqual(code, 403)
+        # admin wallet validation still applies
+        code, _ = self.admin.post("/api/settings", {"method": "doge", "account": "X123notdoge"})
+        self.assertEqual(code, 400)
+        code, _ = self.admin.post("/api/settings", {"method": "doge", "account": doge_addr})
+        self.assertEqual(code, 200)
+        # seed $1.00 earnings for admin, then withdraw as DOGE using the saved wallet
+        db = sqlite3.connect(os.path.join(type(self).tmp, "viewpay.db"))
+        db.execute("INSERT INTO events(t,postId,title,cat,rate,src,user_id) "
+                   "VALUES(?,?,?,?,?,?,?)",
+                   (int(time.time() * 1000), type(self).post_id, "seeded",
+                    "Tech", 1.0, "direct", type(self).admin_id))
+        db.commit()
+        db.close()
+        code, body = self.admin.post("/api/withdraw", {"method": "doge"})
+        self.assertEqual(code, 200, body)
+        self.assertEqual(body["coin"], "DOGE")
+        self.assertEqual(body["wallet"], doge_addr)
+        self.assertGreater(body["crypto_amount"], 0)
+        # operator send/confirm flow works, with the 60s DOGE block-time estimate
+        doge_payout_id = body["id"]
+        code, body = self.admin.post("/api/payouts/action",
+                                     {"id": doge_payout_id, "action": "send", "tx_hash": "b" * 64})
+        self.assertEqual((code, body["status"], body["eta_sec"]), (200, "confirming", 60))
+        code, body = self.admin.post("/api/payouts/action",
+                                     {"id": doge_payout_id, "action": "confirm"})
+        self.assertEqual((code, body["status"]), (200, "confirmed"))
 
     def test_20_logout_revokes_session(self):
         c = Client(self.base)

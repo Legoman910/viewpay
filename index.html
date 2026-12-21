@@ -774,7 +774,7 @@ async function onWatchThreshold(){
   const p=posts.find(x=>x.id===watchState.id); if(!p || watchState.counted) return;
   watchState.counted=true;
   let res=null;
-  try{ res=await api('/api/views',{method:'POST', body:JSON.stringify({id:p.id,src:watchState.src})}); }catch(e){}
+  try{ res=await api('/api/views',{method:'POST', body:JSON.stringify({id:p.id,src:watchState.src,token:watchState.token})}); }catch(e){}
   if(res){ fillModal(p,res,true); watchState.counted=true; updateWatchHint(); await refresh(); if(res.counted) toast(`👀 Paid video view counted! +${money(res.rate)}`); }
 }
 function openShare(id){ const p=posts.find(x=>x.id===id); if(!p) return; currentId=id; fillModal(p,null); $('viewModal').classList.add('open'); }
@@ -792,13 +792,15 @@ async function viewPost(id,src='direct'){
   currentId=id; watchState.src=src; fillModal(p,null);
   $('viewModal').classList.add('open'); loadComments(id);
   if(p.kind==='video'){
-    const v=$('mVideo'); v.currentTime=0; watchState.last=null; watchState.played=0; watchState.counted=false;
+    const v=$('mVideo'); v.currentTime=0; watchState.last=null; watchState.played=0; watchState.counted=false; watchState.token=null; watchState.beaconAt=0;
+    getViewToken(id,src).then(t=>{ if(currentId===id) watchState.token=t; });
     v.play().catch(()=>{});
     toast('🎬 Watch 65% (or 10s) — that view pays '+(p.owner||'the creator'));
     return;
   }
   let res=null;
-  try{ res = await api('/api/views',{method:'POST', body:JSON.stringify({id,src})}); }
+  const tok=await getViewToken(id,src); watchState.token=tok;
+  try{ if(tok){ await new Promise(r=>setTimeout(r,3000)); if(currentId!==id) return; res = await api('/api/views',{method:'POST', body:JSON.stringify({id,src,token:tok})}); } }
   catch(e){ toast('⚠️ Could not record this view: '+e.message); }
   if(res) fillModal(p,res);
   if(res){ await refresh(); if(res.counted) toast(`👀 Paid view counted (${src})! +${money(res.rate)}`); }
@@ -1113,10 +1115,17 @@ function loadAds(){
   });
 }
 /* ============ PUBLIC WATCH PAGE (logged-out shared-link visitors) ============ */
-let pubPost=null, pubCounted=false, pubPlayed=0, pubLast=null, pubPlaying=false, pubSrc='direct';
+let pubPost=null, pubCounted=false, pubPlayed=0, pubLast=null, pubPlaying=false, pubSrc='direct', pubToken=null, pubBeaconAt=0;
+async function getViewToken(id,src){
+  try{ const r=await api('/api/view-token',{method:'POST', body:JSON.stringify({id,src:src||'direct'})}); return r.token||null; }catch(e){ return null; }
+}
+async function sendBeacon(token,pct,played){
+  if(!token) return;
+  try{ await api('/api/watch-beacon',{method:'POST', body:JSON.stringify({token,pct:Math.round(pct||0),played:Math.round(played||0)})}); }catch(e){}
+}
 async function pubCountView(){
   if(pubCounted || !pubPost) return; pubCounted=true;
-  try{ const r=await api('/api/views',{method:'POST', body:JSON.stringify({id:pubPost.id,src:pubSrc})});
+  try{ const r=await api('/api/views',{method:'POST', body:JSON.stringify({id:pubPost.id,src:pubSrc,token:pubToken})});
     if(r.counted){ pubPost.views=r.views; renderPubMeta(); }
   }catch(e){}
 }
@@ -1138,7 +1147,8 @@ function pubLike(){
   toggleLike(pubPost.id).then(()=>{ const fresh=posts.find(x=>x.id===pubPost.id); if(fresh){ Object.assign(pubPost,fresh); renderPubMeta(); } });
 }
 function enterPublicMode(p,src){
-  pubPost=p; pubSrc=src||'direct'; pubCounted=false; pubPlayed=0; pubLast=null;
+  pubPost=p; pubSrc=src||'direct'; pubCounted=false; pubPlayed=0; pubLast=null; pubToken=null; pubBeaconAt=0;
+  getViewToken(p.id,pubSrc).then(t=>{ if(pubPost&&pubPost.id===p.id) pubToken=t; });
   document.body.classList.add('public-mode');
   const sec=$('publicPost'); sec.style.display='block';
   $('pubTitle').textContent=p.title; $('pubDesc').textContent=p.description||'';
@@ -1154,7 +1164,7 @@ function enterPublicMode(p,src){
   }else{
     $('pubVideo').style.display='none'; $('pubWatchHint').style.display='none';
     const im=$('pubImg'); im.style.display='block'; im.src=p.img; im.onerror=()=>imgFallback(im,p.id);
-    pubCountView();
+    setTimeout(()=>{ if(pubPost&&pubPost.id===p.id) pubCountView(); },3000);
   }
   renderPubMeta(); loadPubComments(p.id);
   window.scrollTo({top:0});
@@ -1166,6 +1176,7 @@ function enterPublicMode(p,src){
   v.addEventListener('timeupdate', ()=>{
     if(pubPlaying && pubLast!=null){ const d=v.currentTime-pubLast; if(d>0&&d<2) pubPlayed+=d; }
     pubLast=v.currentTime;
+    if(pubToken && Date.now()-pubBeaconAt>2000){ pubBeaconAt=Date.now(); sendBeacon(pubToken, v.duration?v.currentTime/v.duration*100:0, pubPlayed); }
     if(!pubCounted && pubPost){ const pct=v.duration?v.currentTime/v.duration*100:0;
       $('pubWatchHint').textContent=`▶ Watched ${Math.round(pct)}% • ${Math.floor(pubPlayed)}s played — paid view counts at 65% watched or 10s played`;
       if((pct>=65 && pubPlayed>=5) || pubPlayed>=10) pubCountView();
@@ -1180,6 +1191,7 @@ function enterPublicMode(p,src){
   v.addEventListener('timeupdate', ()=>{
     if(watchState.playing && watchState.last!=null){ const d=v.currentTime-watchState.last; if(d>0&&d<2) watchState.played+=d; }
     watchState.last=v.currentTime; updateWatchHint();
+    if(watchState.token && Date.now()-(watchState.beaconAt||0)>2000){ watchState.beaconAt=Date.now(); sendBeacon(watchState.token, v.duration?v.currentTime/v.duration*100:0, watchState.played); }
     const pct=v.duration ? v.currentTime/v.duration*100 : 0;
     if(watchState.id && !watchState.counted && ((pct>=65 && watchState.played>=5) || watchState.played>=10)) onWatchThreshold();
   });

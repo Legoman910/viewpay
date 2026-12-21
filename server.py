@@ -10,6 +10,10 @@ from urllib.parse import urlparse, parse_qs
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(os.environ.get("DATA_DIR", HERE), "viewpay.db")  # persistent disk on hosts: set DATA_DIR
 MIN_PAYOUT = 0.50
+VIEW_MIN_DWELL_SEC = int(os.environ.get("VIEW_MIN_DWELL_SEC", "3"))  # image/sponsor posts
+VIEW_TOKEN_TTL_MS = 10*60*1000
+VIEW_COOLDOWN_MS = 5*60*1000  # per-post per-IP between counted views
+IP_VIEW_MAX_PER_MIN = 20      # counted views per IP across all posts
 MAX_BODY = 3_000_000
 SESSION_TTL = 30*24*3600*1000
 TRUST_PROXY = os.environ.get("TRUST_PROXY") == "1"
@@ -34,6 +38,7 @@ SEED = [
 ]
 _rates_cache, _rates_ts = {}, 0
 _login_hits = {}
+_token_hits = {}
 _DB_READY=False
 _INIT_LOCK=threading.Lock()
 
@@ -74,6 +79,7 @@ def db():
                 CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY AUTOINCREMENT,post_id TEXT,user_id INT,body TEXT,created INT);
                 CREATE TABLE IF NOT EXISTS follows(follower_id INT,followee_id INT,created INT,PRIMARY KEY(follower_id,followee_id));
                 CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INT,type TEXT,text TEXT,post_id TEXT,is_read INT DEFAULT 0,created INT);
+                CREATE TABLE IF NOT EXISTS watch_tokens(token_hash TEXT PRIMARY KEY,post_id TEXT,ip TEXT,user_id INT,kind TEXT,created INT,expires INT,first_beacon INT,last_beacon INT,max_pct REAL DEFAULT 0,beacons INT DEFAULT 0);
                 """)
                 def addcol(table,col,typ):
                     cols=[r[1] for r in c.execute(f"PRAGMA table_info({table})")]
@@ -383,7 +389,41 @@ class H(BaseHTTPRequestHandler):
                     except sqlite3.IntegrityError: c.rollback()
                 else: return self.send_json({"error":"could not allocate post id"},500)
                 return self.send_json(dict(c.execute("SELECT * FROM posts WHERE id=?",(pid,)).fetchone()),201)
-            if u.path=="/api/views":  # public: viewers don't need accounts; earnings credit the post owner
+            if u.path=="/api/view-token":  # server-issued, single-use, bound to post+IP; required by /api/views
+                pid=clean_str(data.get("id"),64)
+                row=c.execute("SELECT kind FROM posts WHERE id=?",(pid,)).fetchone()
+                if not row: return self.send_json({"error":"no such post"},404)
+                now=int(time.time()*1000); ip=self.ip()
+                thits=[t for t in _token_hits.get(ip,[]) if now-t<60000]; _token_hits[ip]=thits
+                if len(thits)>=30: return self.send_json({"error":"too many view tokens, wait a minute"},429)
+                thits.append(now)
+                c.execute("DELETE FROM watch_tokens WHERE expires<?",(now,)); c.commit()
+                me_tok=self.current_user(c)
+                token=secrets.token_urlsafe(24)
+                c.execute("INSERT INTO watch_tokens(token_hash,post_id,ip,user_id,kind,created,expires) VALUES(?,?,?,?,?,?,?)",
+                          (hashlib.sha256(token.encode()).hexdigest(),pid,ip,me_tok["id"] if me_tok else None,
+                           "video" if row["kind"]=="video" else "image",now,now+VIEW_TOKEN_TTL_MS))
+                c.commit()
+                return self.send_json({"token":token,"kind":"video" if row["kind"]=="video" else "image","expires":now+VIEW_TOKEN_TTL_MS},201)
+            if u.path=="/api/watch-beacon":  # video progress evidence: server clock spans first->last beacon
+                token=clean_str(data.get("token"),128)
+                if not token: return self.send_json({"error":"token required"},400)
+                try: pct=float(data.get("pct"))
+                except Exception: return self.send_json({"error":"pct required"},400)
+                pct=max(0.0,min(100.0,pct)); now=int(time.time()*1000); ip=self.ip()
+                th=hashlib.sha256(token.encode()).hexdigest()
+                row=c.execute("SELECT * FROM watch_tokens WHERE token_hash=?",(th,)).fetchone()
+                if not row or row["ip"]!=ip or row["expires"]<now:
+                    return self.send_json({"error":"invalid or expired token"},400)
+                c.execute("UPDATE watch_tokens SET first_beacon=COALESCE(first_beacon,?),last_beacon=?,max_pct=MAX(max_pct,?),beacons=beacons+1 WHERE token_hash=?",
+                          (now,now,pct,th)); c.commit()
+                row=c.execute("SELECT * FROM watch_tokens WHERE token_hash=?",(th,)).fetchone()
+                span=((row["last_beacon"] or now)-(row["first_beacon"] or now))/1000
+                return self.send_json({"ok":True,"max_pct":row["max_pct"],"span_sec":round(span,1),"beacons":row["beacons"]})
+            if u.path=="/api/views":  # public: viewers don't need accounts; earnings credit the post owner.
+                # Fraud-resistant: requires a single-use server token (post+IP bound). Images need
+                # >=VIEW_MIN_DWELL_SEC since token issue; videos need beacon evidence spanning
+                # >=10s, or >=65% watched with >=5s of beacons. Per-post/IP cooldown + IP velocity cap.
                 pid=clean_str(data.get("id"),64)
                 c.execute("BEGIN IMMEDIATE")
                 row=c.execute("SELECT * FROM posts WHERE id=?",(pid,)).fetchone()
@@ -392,10 +432,26 @@ class H(BaseHTTPRequestHandler):
                 if me_view and row["owner_id"] is not None and me_view["id"]==row["owner_id"]:
                     c.rollback(); return self.send_json({"counted":False,"own_post":True,"views":row["views"],"earned":round(row["earned"],4),"rate":RATES.get(row["cat"],0.02)})
                 now=int(time.time()*1000); ip=self.ip()
-                hit=c.execute("SELECT t FROM hits WHERE postId=? AND ip=?",(pid,ip)).fetchone()
                 rate=RATES.get(row["cat"],0.02)
-                if hit and now-hit[0]<60000:
-                    c.rollback(); return self.send_json({"counted":False,"views":row["views"],"earned":round(row["earned"],4),"rate":rate})
+                token=clean_str(data.get("token"),128)
+                th=hashlib.sha256(token.encode()).hexdigest() if token else ""
+                trow=c.execute("SELECT * FROM watch_tokens WHERE token_hash=?",(th,)).fetchone() if th else None
+                if not trow or trow["post_id"]!=pid or trow["ip"]!=ip or trow["expires"]<now:
+                    c.rollback(); return self.send_json({"counted":False,"error":"valid view token required — get one from /api/view-token first"},400)
+                if trow["kind"]=="video":
+                    span=((trow["last_beacon"] or 0)-(trow["first_beacon"] or 0))/1000 if trow["first_beacon"] else 0
+                    evidence_ok=(trow["max_pct"]>=65 and span>=5) or span>=10
+                else:
+                    evidence_ok=(now-trow["created"])/1000>=VIEW_MIN_DWELL_SEC
+                if not evidence_ok:  # keep token: caller may finish watching/dwelling and retry
+                    c.rollback(); return self.send_json({"counted":False,"error":"watch requirements not met yet","views":row["views"],"earned":round(row["earned"],4),"rate":rate},400)
+                c.execute("DELETE FROM watch_tokens WHERE token_hash=?",(th,))  # single-use from here on
+                hit=c.execute("SELECT t FROM hits WHERE postId=? AND ip=?",(pid,ip)).fetchone()
+                if hit and now-hit[0]<VIEW_COOLDOWN_MS:
+                    c.commit(); return self.send_json({"counted":False,"views":row["views"],"earned":round(row["earned"],4),"rate":rate})
+                recent=c.execute("SELECT COUNT(*) FROM hits WHERE ip=? AND t>=?",(ip,now-60000)).fetchone()[0]
+                if recent>=IP_VIEW_MAX_PER_MIN:
+                    c.commit(); return self.send_json({"counted":False,"error":"view rate limit for this network","views":row["views"],"earned":round(row["earned"],4),"rate":rate})
                 src=clean_str(data.get("src"),32).lower()
                 if src not in SOURCES: src="other"
                 c.execute("INSERT OR REPLACE INTO hits(postId,ip,t) VALUES(?,?,?)",(pid,ip,now))

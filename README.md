@@ -11,8 +11,12 @@ Open http://localhost:8000 — create a post, copy its link, open it (that's a p
 
 ## How it works
 - `server.py` — stdlib-only Python server + SQLite (`viewpay.db`, auto-created).
-- `POST /api/views {id}` — increments views/earnings server-side. Anti-spam: 1 paid view
-  per post per IP per 60s. Every paid view is written to the `events` ledger table.
+- `POST /api/views {id, token}` — increments views/earnings server-side, but only with a
+  single-use server token from `POST /api/view-token` (bound to post + IP, 10-min expiry).
+  Images/sponsor posts need ≥3s dwell since token issue (`VIEW_MIN_DWELL_SEC`); videos need
+  `POST /api/watch-beacon` evidence spanning ≥10s, or ≥65% watched over ≥5s of beacons.
+  Anti-spam: 1 paid view per post per IP per 5 min, max 20 counted views/IP/minute.
+  Every paid view is written to the `events` ledger table. Bare `POST /api/views` is rejected.
 - `GET /api/posts`, `POST /api/posts`, `DELETE /api/posts?id=` — CRUD for posts.
 - `GET /api/stats`, `GET /api/events` — dashboard numbers + ledger.
 - `POST /api/withdraw` — records a payout request (status in `payouts` table) once
@@ -36,10 +40,12 @@ For permanence, mount a persistent disk or swap SQLite for Postgres later.
 
 ## Test the whole loop in 30 seconds
 ```
-curl localhost:8000/api/stats
-curl -X POST localhost:8000/api/views -d '{"id":"seed1"}' -H 'Content-Type: application/json'
-curl localhost:8000/api/stats        # views +1, earned +0.04 (Tech rate)
+TOK=$(curl -s -X POST localhost:8000/api/view-token -d '{"id":"seed1"}' -H 'Content-Type: application/json' | python3 -c "import sys,json;print(json.load(sys.stdin)['token'])")
+sleep 3   # minimum dwell for image posts
+curl -X POST localhost:8000/api/views -d "{\"id\":\"seed1\",\"token\":\"$TOK\"}" -H 'Content-Type: application/json'
+curl localhost:8000/api/stats        # views +1, earned += Tech rate
 ```
+Or run the full suite: `python3 -m unittest tests.test_api -v` (22 tests, isolated temp DB).
 
 ## Crypto withdrawals
 Payout panel now offers **PayPal or Crypto** (BTC, ETH, USDT ERC-20, SOL).

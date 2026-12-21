@@ -181,13 +181,30 @@ class ViewPayTests(unittest.TestCase):
         self.assertEqual((code, r2["counted"]), (200, False))  # 60s anti-spam/IP
 
     def test_10_view_counts_once_per_ip(self):
+        # fraud check 1: bare POST without a server token is rejected
         code, r = self.bob.post("/api/views", {"id": type(self).post_id, "src": "tiktok"})
+        self.assertEqual(code, 400, r)
+        self.assertFalse(r["counted"])
+        # fraud check 2: token used instantly fails the minimum-dwell requirement
+        code, tok = self.bob.post("/api/view-token", {"id": type(self).post_id, "src": "tiktok"})
+        self.assertEqual(code, 201, tok)
+        code, r = self.bob.post("/api/views", {"id": type(self).post_id, "token": tok["token"]})
+        self.assertEqual(code, 400, r)
+        time.sleep(3.2)  # VIEW_MIN_DWELL_SEC=3
+        code, r = self.bob.post("/api/views", {"id": type(self).post_id, "token": tok["token"]})
         self.assertEqual(code, 200, r)
         self.assertTrue(r["counted"])
         self.assertEqual(r["views"], 1)
-        self.assertGreater(r["rate"], 0)  # earned is rounded to 2dp, rate is exact
-        code, r2 = self.bob.post("/api/views", {"id": type(self).post_id})
-        self.assertFalse(r2["counted"])  # same IP within 60s
+        self.assertGreater(r["rate"], 0)
+        # fraud check 3: tokens are single-use
+        code, r = self.bob.post("/api/views", {"id": type(self).post_id, "token": tok["token"]})
+        self.assertEqual(code, 400, r)
+        # fraud check 4: fresh token+ dwell still blocked by per-post/IP cooldown (5 min)
+        code, tok2 = self.bob.post("/api/view-token", {"id": type(self).post_id})
+        time.sleep(3.2)
+        code, r2 = self.bob.post("/api/views", {"id": type(self).post_id, "token": tok2["token"]})
+        self.assertEqual(code, 200, r2)
+        self.assertFalse(r2["counted"])
 
     def test_11_own_post_view_not_paid(self):
         code, r = self.admin.post("/api/views", {"id": type(self).post_id})
@@ -294,6 +311,25 @@ class ViewPayTests(unittest.TestCase):
         code, _ = self.admin.post("/api/payouts/action",
                                   {"id": pid, "action": "send", "tx_hash": tx})
         self.assertEqual(code, 400)  # already sent
+
+    def test_22_video_view_needs_beacon_evidence(self):
+        # seed4 is a video post owned by admin; bob watching it pays admin
+        code, tok = self.bob.post("/api/view-token", {"id": "seed4"})
+        self.assertEqual(code, 201, tok)
+        self.assertEqual(tok["kind"], "video")
+        code, r = self.bob.post("/api/views", {"id": "seed4", "token": tok["token"]})
+        self.assertEqual(code, 400, r)  # no beacons yet
+        code, b = self.bob.post("/api/watch-beacon", {"token": tok["token"], "pct": 70, "played": 6})
+        self.assertEqual(code, 200, b)
+        code, r = self.bob.post("/api/views", {"id": "seed4", "token": tok["token"]})
+        self.assertEqual(code, 400, r)  # 70% claimed but 0s span: instant claim rejected
+        time.sleep(5.2)  # beacon span must reach >=5s for the 65% path
+        code, b = self.bob.post("/api/watch-beacon", {"token": tok["token"], "pct": 70, "played": 7})
+        self.assertEqual(code, 200, b)
+        self.assertGreaterEqual(b["span_sec"], 5)
+        code, r = self.bob.post("/api/views", {"id": "seed4", "token": tok["token"]})
+        self.assertEqual(code, 200, r)
+        self.assertTrue(r["counted"])
 
     def test_20_logout_revokes_session(self):
         c = Client(self.base)

@@ -11,7 +11,14 @@ services:
         value: "3.12.0"
       - key: HOST
         value: "0.0.0.0"
-# For a persistent database on Render, attach a 1GB persistent disk
-# mounted at /var/data, then set env var DATA_DIR=/var/data.
-# (Free-plan disks are not available on every account; without a disk
-# the SQLite file resets on redeploy, so posts/users would be lost.)
+      - key: TRUST_PROXY
+        value: "1"  # Render is a proxy: real client IP comes via X-Forwarded-For (view-fraud limits key on it)
+      - key: GH_DB_TOKEN
+        sync: false  # secret: Render prompts for it at Blueprint apply; fine-grained PAT with Contents RW on Legoman910/viewpay-db
+      - key: GH_DB_REPO
+        value: "Legoman910/viewpay-db"
+# Persistence without a paid disk: with GH_DB_TOKEN set, server.py syncs a gzipped
+# SQLite snapshot to the private viewpay-db repo every GH_SYNC_SEC (default 60s)
+# and restores it on boot when the local DB has no users. Without the token (or a
+# persistent disk mounted at /var/data with DATA_DIR=/var/data) the free-plan disk
+# is ephemeral and the database resets on redeploy.

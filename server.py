@@ -122,7 +122,7 @@ def db():
                 c.execute("""INSERT OR IGNORE INTO posts(id,title,description,cat,img,kind) VALUES(?,?,?,?,?,?)""",
                           ("seed5","Welcome to ViewPay 🚀","This is your live site. Tap Share Kit on any post, paste the link on TikTok/IG/Facebook, and every view pays you. Set your crypto wallet under Crypto Ways to Pay.","Lifestyle","https://picsum.photos/seed/welcome9/700/420","image"))
                 c.execute("UPDATE posts SET owner_id=(SELECT MIN(id) FROM users) WHERE id IN ('seed4','seed5') AND owner_id IS NULL")
-                for _envk,_coin in [("BTC_WALLET","BTC"),("DOGE_WALLET","DOGE")]:  # operator's own wallets by env; absence = no-op
+                for _envk,_coin in [("BTC_WALLET","BTC"),("ETH_WALLET","ETH"),("DOGE_WALLET","DOGE")]:  # operator's own wallets by env; absence = no-op
                     _bw=os.environ.get(_envk,"").strip()
                     if not _bw: continue
                     _adm=c.execute("SELECT id FROM users WHERE is_admin=1 ORDER BY id LIMIT 1").fetchone()

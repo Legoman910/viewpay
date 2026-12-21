@@ -59,6 +59,8 @@ Payout panel offers crypto (BTC, ETH, USDT ERC-20, SOL, LTC, XRP; DOGE operator-
 ## Crypto payouts (manual send, timer-tracked)
 Withdrawals are crypto-only (BTC, ETH, USDT, SOL, LTC, XRP, and DOGE for the operator/admin only — non-admin DOGE wallet saves/withdrawals are rejected server-side): the exact crypto amount
 is computed server-side from live rates and recorded against the user's saved wallet.
+The operator's own receiving wallets can be preset with env vars `BTC_WALLET`, `ETH_WALLET`,
+`DOGE_WALLET` (receive addresses only; seeded into the admin's saved settings on startup).
 The actual send happens from the owner's exchange/wallet; recording the tx hash via
 POST /api/payouts/action (action=send) starts the confirmation timer, and action=confirm
 marks it confirmed. No API secrets are required by the app.

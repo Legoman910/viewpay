@@ -357,6 +357,8 @@ class ViewPayTests(unittest.TestCase):
         self.assertEqual(body["coin"], "DOGE")
         self.assertEqual(body["wallet"], doge_addr)
         self.assertGreater(body["crypto_amount"], 0)
+        self.assertGreater(body["usd_price"], 0)
+        self.assertIn(body["rate_source"], ("coingecko", "cache", "fallback-stale"))
         # operator send/confirm flow works, with the 60s DOGE block-time estimate
         doge_payout_id = body["id"]
         code, body = self.admin.post("/api/payouts/action",

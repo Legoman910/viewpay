@@ -30,7 +30,7 @@ WALLET_RE = {
  "DOGE": r'^D[1-9A-HJ-NP-Za-km-z]{32,33}$',
 }
 RATES = {"Comedy":0.002,"Lifestyle":0.002,"Fitness":0.003,"Gaming":0.003,"Tech":0.004,"Reviews/Deals":0.004,"Finance":0.004};
-FALLBACK_USD = {"BTC":97000,"ETH":3400,"SOL":190,"USDT":1.0,"LTC":110,"XRP":2.4,"DOGE":0.15}
+FALLBACK_USD = {"BTC":97000,"ETH":3400,"SOL":190,"USDT":1.0,"LTC":110,"XRP":2.4,"DOGE":0.05}
 BLOCK_SEC = {"BTC":600,"ETH":12,"USDT":12,"SOL":1,"LTC":150,"XRP":4,"DOGE":60}  # avg seconds to first confirmation (estimate; congestion varies)
 SOURCES = {"tiktok","instagram","facebook","x","whatsapp","youtube","reddit","direct","other"}
 SEED = [
@@ -47,14 +47,18 @@ _INIT_LOCK=threading.Lock()
 def live_rates():
     global _rates_cache, _rates_ts
     if _rates_cache and time.time()-_rates_ts < 60: return _rates_cache, "cache"
-    try:
-        url="https://api.coingecko.com/api/v3/simple/price?ids="+",".join(COINS.values())+"&vs_currencies=usd"
-        req=urllib.request.Request(url, headers={"User-Agent":"ViewPay/3"})
-        with urllib.request.urlopen(req, timeout=6) as r: data=json.loads(r.read())
-        out={sym: float(data[cid]["usd"]) for sym,cid in COINS.items()}
-        _rates_cache, _rates_ts = out, time.time(); return out, "coingecko"
-    except Exception:
-        return (_rates_cache or FALLBACK_USD), ("cache" if _rates_cache else "fallback-stale")
+    url="https://api.coingecko.com/api/v3/simple/price?ids="+",".join(COINS.values())+"&vs_currencies=usd"
+    headers={"User-Agent":"ViewPay/3"}
+    if os.environ.get("COINGECKO_API_KEY"): headers["x-cg-demo-api-key"]=os.environ["COINGECKO_API_KEY"]
+    for attempt in range(2):  # one retry: free-tier rate limits / transient egress failures are common
+        try:
+            req=urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=6) as r: data=json.loads(r.read())
+            out={sym: float(data[cid]["usd"]) for sym,cid in COINS.items()}
+            _rates_cache, _rates_ts = out, time.time(); return out, "coingecko"
+        except Exception:
+            if attempt==0: time.sleep(1)
+    return (_rates_cache or FALLBACK_USD), ("cache" if _rates_cache else "fallback-stale")
 
 def hash_pw(pw, salt=None):
     salt = salt or secrets.token_bytes(16)
@@ -598,7 +602,7 @@ class H(BaseHTTPRequestHandler):
                     if not wallet:
                         return self.send_json({"error":f"add your {method} info in the Ways to Pay section first"},400)
                     email=email or wallet
-                prices_txn=live_rates()[0] if coin else {}
+                prices_txn, rate_source = live_rates() if coin else ({}, None)
                 c.execute("BEGIN IMMEDIATE")
                 available=self.available_for(c,uid)
                 if available<MIN_PAYOUT:
@@ -614,7 +618,7 @@ class H(BaseHTTPRequestHandler):
                           (int(time.time()*1000),email or wallet,available,status,method,coin,wallet,crypto_amount,provider,external_id,uid))
                 payout_id=cur.lastrowid
                 c.commit()
-                return self.send_json({"ok":True,"id":payout_id,"amount":available,"email":email,"method":method,"coin":coin,"crypto_amount":crypto_amount,"wallet":wallet,"provider":provider,"provider_id":provider_id,"provider_status":provider_status,"provider_error":provider_error,"amount_cop":amount_cop,"external_id":external_id})
+                return self.send_json({"ok":True,"id":payout_id,"amount":available,"email":email,"method":method,"coin":coin,"crypto_amount":crypto_amount,"usd_price":(prices_txn.get(coin) if coin else None),"rate_source":rate_source,"wallet":wallet,"provider":provider,"provider_id":provider_id,"provider_status":provider_status,"provider_error":provider_error,"amount_cop":amount_cop,"external_id":external_id})
             self.send_json({"error":"not found"},404)
         finally: c.close()
 

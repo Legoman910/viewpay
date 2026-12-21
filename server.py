@@ -58,6 +58,22 @@ def live_rates():
             _rates_cache, _rates_ts = out, time.time(); return out, "coingecko"
         except Exception:
             if attempt==0: time.sleep(1)
+    try:  # secondary source, no key needed (CoinGecko free tier rate-limits shared host IPs, e.g. Render)
+        pairs={"BTC":["XXBTZUSD","XBTUSD"],"ETH":["XETHZUSD","ETHUSD"],"SOL":["SOLUSD"],"USDT":["USDTZUSD","USDTUSD"],
+               "LTC":["XLTCZUSD","LTCUSD"],"XRP":["XXRPZUSD","XRPUSD"],"DOGE":["XDGUSD","DOGEUSD"]}
+        kurl="https://api.kraken.com/0/public/Ticker?pair="+",".join(p[0] for p in pairs.values())
+        req=urllib.request.Request(kurl, headers={"User-Agent":"ViewPay/3"})
+        with urllib.request.urlopen(req, timeout=6) as r: data=json.loads(r.read())
+        res=data.get("result") or {}
+        out={}
+        for sym,aliases in pairs.items():
+            key=next((a for a in aliases if a in res), None)
+            if not key: raise ValueError(f"kraken missing {sym}")
+            out[sym]=float(res[key]["c"][0])
+        if not all(v>0 for v in out.values()): raise ValueError("kraken non-positive price")
+        _rates_cache, _rates_ts = out, time.time(); return out, "kraken"
+    except Exception:
+        pass
     return (_rates_cache or FALLBACK_USD), ("cache" if _rates_cache else "fallback-stale")
 
 def hash_pw(pw, salt=None):

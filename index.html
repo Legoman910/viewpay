@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#050914">
+<meta name="theme-color" content="#ffffff">
 <title>ViewPay — Post it. Share it. Get paid per view.</title>
 <meta name="description" content="Post content, share your link on social media, and earn for every view.">
 <style>
 /* ===== ViewPay design system (refined) ===== */
-:root{--bg:#0a0f1a;--surface:#101827;--surface2:#141f36;--line:#22314e;--line2:#1a2740;--text:#f3f6fb;--muted:#a9bad4;--accent:#34d399;--accent-btn:#047857;--accent-btn-hover:#059669;--gold:#d97706;--blue:#38bdf8;--danger:#f87171;--r:14px}
+:root{--bg:#f6f8fa;--surface:#ffffff;--surface2:#eef2f6;--line:#d5dee8;--line2:#e2e8f0;--text:#16202c;--muted:#5a6b7f;--accent:#047857;--accent-btn:#07825c;--accent-btn-hover:#056b4c;--gold:#b45309;--blue:#0284c7;--danger:#dc2626;--r:14px}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.65;font-size:16.5px;-webkit-font-smoothing:antialiased}
@@ -16,7 +16,7 @@ button{font:inherit}
 ::selection{background:rgba(52,211,153,.35)}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2b3f5f;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;z-index:30;background:rgba(10,15,26,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line2)}
+header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line2)}
 .nav{display:flex;justify-content:space-between;align-items:center;padding:12px 0;gap:12px;flex-wrap:wrap}
 .logo{font-size:20px;font-weight:800;letter-spacing:-.02em}.logo span{color:var(--accent)}
 .links{display:flex;gap:20px;color:var(--muted);font-size:14.5px;font-weight:600}
@@ -24,14 +24,14 @@ header{position:sticky;top:0;z-index:30;background:rgba(10,15,26,.92);backdrop-f
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--accent-btn);color:#fff;font-weight:700;padding:11px 18px;border-radius:10px;border:1px solid transparent;cursor:pointer;font-size:15px;text-align:center;min-height:46px;transition:background .15s,transform .05s}
 .btn:hover{background:var(--accent-btn-hover)} .btn:active{transform:translateY(1px)}
 .btn.ghost{background:transparent;color:var(--text);border-color:var(--line)}
-.btn.ghost:hover{background:rgba(255,255,255,.05)}
+.btn.ghost:hover{background:rgba(15,23,42,.05)}
 .btn.gold{background:var(--gold);color:#fff} .btn.gold:hover{background:#b45309}
 .btn.green{background:var(--accent-btn);color:#fff}
 .btn.sm{padding:8px 14px;font-size:14px;min-height:42px;border-radius:9px}
 .btn:disabled{opacity:.55;cursor:wait}
 .btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .hero{padding:40px 0 8px;text-align:left}
-.badge{display:inline-block;background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.35);color:#6ee7b7;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:14px}
+.badge{display:inline-block;background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.35);color:#047857;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:14px}
 .hero h1{font-size:clamp(30px,4.5vw,44px);line-height:1.12;letter-spacing:-.03em;font-weight:800;max-width:700px}
 .hero h1 em{color:var(--accent);font-style:normal}
 .hero p{color:var(--muted);max-width:620px;margin:14px 0 20px;font-size:17px}
@@ -44,22 +44,22 @@ section:first-of-type{border-top:0}
 h2{font-size:24px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px}
 .sub{color:var(--muted);margin-bottom:18px;font-size:15.5px;max-width:680px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}
-.stat{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);padding:16px 18px}
+.stat{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);padding:16px 18px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
 .stat span{color:var(--muted);font-size:12.5px;font-weight:700;display:block;text-transform:uppercase;letter-spacing:.06em}
 .stat b{font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
 .stat .green{color:var(--accent)}
-.panel{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);padding:22px}
+.panel{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);padding:22px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
 .panel h3{font-size:17px;font-weight:750}
 label{display:block;font-size:14px;color:var(--text);font-weight:700;margin:14px 0 5px}
-input,textarea,select{width:100%;background:#0b1220;border:1px solid #2a3a5c;color:var(--text);padding:11px 13px;border-radius:10px;font-size:16px;font-family:inherit;min-height:48px}
+input,textarea,select{width:100%;background:#ffffff;border:1px solid #cbd5e1;color:var(--text);padding:11px 13px;border-radius:10px;font-size:16px;font-family:inherit;min-height:48px}
 input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(52,211,153,.18);outline:none}
 textarea{min-height:auto}
-input::placeholder,textarea::placeholder{color:#8296b8}
+input::placeholder,textarea::placeholder{color:#94a3b8}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.rate{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);color:#a7f3d0;border-radius:10px;padding:11px 13px;font-size:14.5px;font-weight:600;margin-top:14px}
+.rate{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);color:#065f46;border-radius:10px;padding:11px 13px;font-size:14.5px;font-weight:600;margin-top:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:16px}
 .post{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s,transform .15s}
-.post:hover{border-color:#35507c;transform:translateY(-2px)}
+.post:hover{border-color:#94a3b8;transform:translateY(-2px)}
 .post img,.post video{width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;display:block;background:#000}
 .pbody{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1}
 .ptitle{font-size:17px;font-weight:750;line-height:1.35}
@@ -68,18 +68,18 @@ input::placeholder,textarea::placeholder{color:#8296b8}
 .earn{color:var(--accent);font-weight:800}
 .prow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.prow .btn{flex:1}
 table{width:100%;border-collapse:collapse;font-size:15px;min-width:540px}
-th{text-align:left;color:#93a5c4;padding:10px 8px;border-bottom:1px solid var(--line);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+th{text-align:left;color:#64748b;padding:10px 8px;border-bottom:1px solid var(--line);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
 td{padding:10px 8px;border-bottom:1px solid var(--line2)}
-tbody tr:hover{background:rgba(255,255,255,.025)}
-.adslot{border:1px dashed #3b4c6b;border-radius:var(--r);padding:20px;text-align:center;color:var(--muted);background:transparent;font-size:13.5px}
+tbody tr:hover{background:rgba(15,23,42,.04)}
+.adslot{border:1px dashed #cbd5e1;border-radius:var(--r);padding:20px;text-align:center;color:var(--muted);background:transparent;font-size:13.5px}
 .adslot b{color:#d97706;font-size:13px;letter-spacing:.08em}
-.bar{height:10px;background:#0b1220;border:1px solid var(--line2);border-radius:999px;overflow:hidden;margin-top:8px}
+.bar{height:10px;background:#ffffff;border:1px solid var(--line2);border-radius:999px;overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:var(--accent);transition:width .4s}
 .guide{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r);padding:18px;cursor:pointer;color:var(--text);transition:border-color .15s,transform .15s}
-.guide:hover{border-color:#35507c;transform:translateY(-2px)}
+.guide:hover{border-color:#94a3b8;transform:translateY(-2px)}
 .guide h3{font-size:16px;margin-bottom:4px}
 .guide p{color:var(--muted);font-size:14.5px}
-.modal{display:none;position:fixed;inset:0;background:rgba(3,7,14,.82);backdrop-filter:blur(4px);z-index:50;align-items:center;justify-content:center;padding:16px}
+.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);z-index:50;align-items:center;justify-content:center;padding:16px}
 .modal.open{display:flex}
 .mbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;max-width:680px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.5)}
 .mbox>img,.mbox>video{width:100%;max-height:340px;object-fit:cover;display:block;background:#000}
@@ -89,6 +89,8 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
 footer{border-top:1px solid var(--line2);padding:28px 0 calc(28px + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:14.5px}
 code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92em}
 .public-mode .dash,.legal-mode .dash{display:none!important}
+body:not(.logged-in) .creator-only{display:none!important}
+body.logged-in .guest-only{display:none!important}
 .public-mode .navlinks{display:none!important}
 #publicPost{max-width:660px;margin:0 auto}
 #pubImg,#pubVideo{width:100%;border-radius:16px;background:#000;display:block}
@@ -125,14 +127,14 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
 -->
 <header><div class="wrap nav">
   <div class="logo">View<span>Pay</span></div>
-  <nav class="links"><a href="#create">Create post</a><a href="#feed">Feed</a><a href="#analytics">Analytics</a><a href="#earnings">Earnings</a><a href="#how">How it pays</a></nav>
+  <nav class="links"><a href="#create" class="creator-only">Create post</a><a href="#feed">Feed</a><a href="#analytics" class="creator-only">Analytics</a><a href="#earnings" class="creator-only">Earnings</a><a href="#how">How it pays</a></nav>
   <span id="authBtns" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <span id="authUserLabel" style="font-weight:800;font-size:15px"></span>
     <button class="btn ghost sm" id="loginBtn" onclick="openAuth('login')">Log in</button>
     <button class="btn sm" id="signupBtn" onclick="openAuth('signup')">Sign up</button>
     <button class="btn ghost sm" id="logoutBtn" style="display:none" onclick="logout()">Log out</button>
     <button class="btn ghost sm" id="bellBtn" style="display:none;position:relative" onclick="toggleNotifs()">🔔<span id="notifBadge" style="display:none;position:absolute;top:-7px;right:-7px;background:#ef4444;color:#fff;font-size:12px;font-weight:900;min-width:22px;height:22px;border-radius:999px;align-items:center;justify-content:center;padding:0 5px">0</span></button>
-    <button class="btn sm" onclick="document.getElementById('create').scrollIntoView({behavior:'smooth'})">+ New post</button>
+    <button class="btn sm creator-only" onclick="document.getElementById('create').scrollIntoView({behavior:'smooth'})">+ New post</button>
   </span>
 </div></header>
 
@@ -141,7 +143,7 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
     <div style="text-align:center;margin-bottom:12px"><span class="badge">🔥 Shared with you via ViewPay</span></div>
     <img id="pubImg" alt="" style="display:none">
     <video id="pubVideo" controls playsinline muted preload="metadata" style="display:none"></video>
-    <p id="pubWatchHint" style="display:none;color:#7bf1a8;font-weight:700;font-size:15px;margin-top:8px"></p>
+    <p id="pubWatchHint" style="display:none;color:#047857;font-weight:700;font-size:15px;margin-top:8px"></p>
     <h1 id="pubTitle" style="font-size:26px;margin-top:14px;line-height:1.3"></h1>
     <p id="pubMeta" style="color:var(--muted);font-size:15px;margin-top:6px"></p>
     <p id="pubDesc" style="margin-top:10px;font-size:17px"></p>
@@ -161,14 +163,15 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
     <div class="badge">📱 Post → Share on TikTok / IG / Facebook → Get paid per view</div>
     <h1>Your views are worth <em>money.</em><br>Start collecting it.</h1>
     <p>Create a post, drop your link in your bio or story, and every person who clicks through and views it adds earnings to your dashboard. No followers required to start.</p>
-    <div class="stats" style="text-align:left;margin-top:24px">
+    <div class="guest-only" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><button class="btn" onclick="openAuth('signup')">Create free account</button><a class="btn ghost" href="#feed" style="text-decoration:none">See posts</a></div>
+    <div class="stats creator-only" style="text-align:left;margin-top:24px">
       <div class="stat"><span>Total views</span><b id="sViews">0</b></div>
       <div class="stat"><span>Total earned</span><b class="green" id="sEarned">$0.00</b></div>
       <div class="stat"><span>Earnings today</span><b class="green" id="sToday">$0.00</b></div>
       <div class="stat"><span>Active posts</span><b id="sPosts">0</b></div>
     </div>
   </div>
-  <div id="topEarner" style="display:none;margin-top:14px;background:linear-gradient(90deg,#3b2a05,#101828);border:1px solid #92600a;border-radius:14px;padding:14px 18px;text-align:left"></div>
+  <div id="topEarner" style="display:none;margin-top:14px;background:linear-gradient(90deg,#fff7ed,#fef3c7);border:1px solid #d97706;border-radius:14px;padding:14px 18px;text-align:left"></div>
 
   <div class="steps dash" id="how">
     <div class="step"><b>1️⃣</b><h3>Create &amp; publish</h3><p>Upload a photo/post below — it goes live in the feed instantly with its own shareable link.</p></div>
@@ -176,34 +179,7 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
     <div class="step"><b>3️⃣</b><h3>Watch earnings grow</h3><p>Each view pays out at your category rate. Withdraw in crypto once you hit $0.50.</p></div>
   </div>
 
-  <section id="insights" class="dash"><div class="two">
-    <div class="panel"><h3>Views by source</h3><p style="color:var(--muted);font-size:14px;margin:6px 0 12px">Which platform is paying you? Links copied from a post's Share&nbsp;Kit are tagged (TikTok, Instagram…).</p><div id="sourcesList"><p style="color:var(--muted)">No source-tagged views yet — use <b>Share Kit</b> on a post.</p></div></div>
-    <div class="panel"><h3>Daily goal</h3>
-      <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:14px"><span id="goalText">$0.00 today</span><span id="streakText">🔥 0-day streak</span></div>
-      <div class="bar"><i id="goalBar" style="width:0%"></i></div>
-      <label>Daily goal ($)</label><input type="number" id="goalInput" min="0.5" step="0.5" onchange="setGoal(this.value)">
-      <p style="color:var(--muted);font-size:15px;margin-top:8px" id="goalHint"></p></div>
-  </div></section>
-
-  <!-- Ad slot (real AdSense goes here once configured) -->
-  <div class="adslot dash" data-adslot="top" id="adTop"><b>AD</b> — your AdSense banner goes here<br><small>Paste your AdSense unit in CONFIG.ADSENSE_CLIENT (see README) to earn from every pageview, even without clicks.</small></div>
-
-    <section id="payways" class="dash">
-    <h2>Ways to get paid</h2>
-    <p class="sub">Crypto only — pick your coin, add <b>your wallet</b> once, and withdrawals use it automatically. BTC, ETH, USDT, SOL, LTC or XRP.</p>
-    <div class="panel" style="margin-bottom:18px">
-      <h3>My payout info</h3>
-      <label>Payment method</label><select id="payMethodSel" onchange="onPayFormChange()"></select>
-      <label id="payAccountLabel">Account</label>
-      <input id="payAccount" placeholder="you@example.com" autocomplete="off" spellcheck="false">
-      <p id="payFormHint" style="color:var(--muted);font-size:14px;margin-top:6px"></p>
-      <br><button class="btn gold" id="savePayBtn" style="width:100%" onclick="savePayInfo()">Save my payout info</button>
-      <p id="payInfoSaved" style="color:#4ade80;font-weight:700;font-size:14px;margin-top:10px"></p>
-    </div>
-    <div class="grid" id="payGrid"></div>
-  </section>
-
-<section id="create" class="dash">
+  <section id="create" class="dash creator-only">
     <h2>Create a post</h2><p class="sub">High-value categories (finance, tech) pay more per view. Pick what your audience actually clicks.</p>
     <div class="two">
       <div class="panel">
@@ -235,7 +211,7 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
           <input id="wdWallet" placeholder="Paste your wallet address" autocomplete="off" spellcheck="false">
           <p id="cryptoEst" style="color:var(--muted);font-size:15px;margin-top:8px">Loading live rates…</p>
         </div>
-        <p id="wdSavedInfo" style="color:#4ade80;font-weight:700;font-size:14px;margin-top:8px"></p>
+        <p id="wdSavedInfo" style="color:#047857;font-weight:700;font-size:14px;margin-top:8px"></p>
         <div id="payoutList" style="font-size:14px;color:var(--muted);margin-top:10px"></div>
         <br><button class="btn gold" style="width:100%" id="withdrawBtn" onclick="withdraw()">Withdraw to PayPal</button>
         <p style="color:var(--muted);font-size:14px;margin-top:10px" id="wdNote">Keep sharing to hit the $0.50 minimum — at $0.002–0.004/view that's roughly 125–250 views. One decent TikTok can do that in an afternoon.</p>
@@ -246,6 +222,33 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
     </div>
   </section>
 
+<section id="payways" class="dash creator-only">
+    <h2>Ways to get paid</h2>
+    <p class="sub">Crypto only — pick your coin, add <b>your wallet</b> once, and withdrawals use it automatically. BTC, ETH, USDT, SOL, LTC or XRP.</p>
+    <div class="panel" style="margin-bottom:18px">
+      <h3>My payout info</h3>
+      <label>Payment method</label><select id="payMethodSel" onchange="onPayFormChange()"></select>
+      <label id="payAccountLabel">Account</label>
+      <input id="payAccount" placeholder="you@example.com" autocomplete="off" spellcheck="false">
+      <p id="payFormHint" style="color:var(--muted);font-size:14px;margin-top:6px"></p>
+      <br><button class="btn gold" id="savePayBtn" style="width:100%" onclick="savePayInfo()">Save my payout info</button>
+      <p id="payInfoSaved" style="color:#047857;font-weight:700;font-size:14px;margin-top:10px"></p>
+    </div>
+    <div class="grid" id="payGrid"></div>
+  </section>
+
+  <!-- Ad slot (real AdSense goes here once configured) -->
+  <div class="adslot dash" data-adslot="top" id="adTop"><b>AD</b> — your AdSense banner goes here<br><small>Paste your AdSense unit in CONFIG.ADSENSE_CLIENT (see README) to earn from every pageview, even without clicks.</small></div>
+
+    <section id="insights" class="dash creator-only"><div class="two">
+    <div class="panel"><h3>Views by source</h3><p style="color:var(--muted);font-size:14px;margin:6px 0 12px">Which platform is paying you? Links copied from a post's Share&nbsp;Kit are tagged (TikTok, Instagram…).</p><div id="sourcesList"><p style="color:var(--muted)">No source-tagged views yet — use <b>Share Kit</b> on a post.</p></div></div>
+    <div class="panel"><h3>Daily goal</h3>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:14px"><span id="goalText">$0.00 today</span><span id="streakText">🔥 0-day streak</span></div>
+      <div class="bar"><i id="goalBar" style="width:0%"></i></div>
+      <label>Daily goal ($)</label><input type="number" id="goalInput" min="0.5" step="0.5" onchange="setGoal(this.value)">
+      <p style="color:var(--muted);font-size:15px;margin-top:8px" id="goalHint"></p></div>
+  </div></section>
+
   <section id="trending" class="dash" style="display:none">
     <h2>Trending this week</h2>
     <p class="sub">Most-watched posts from the last 7 days, across all creators.</p>
@@ -253,14 +256,14 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
   </section>
 
   <section id="feed" class="dash">
-    <h2>Your feed</h2><p class="sub">Tap a post to view it (that click is what pays you when it comes from your shared link). Use <b>Copy link</b> to share.</p>
+    <h2>Latest posts</h2><p class="sub">Tap a post to view it (that click is what pays you when it comes from your shared link). Use <b>Copy link</b> to share.</p>
     <div class="grid" id="grid"></div>
     <p id="emptyFeed" style="display:none;color:var(--muted);padding:16px 0">No posts yet — publish your first one above ☝️</p>
   </section>
 
   <div class="adslot dash" data-adslot="infeed"><b>AD</b> — second AdSense slot (in-feed). More placements = more revenue per visitor once live.</div>
 
-  <section id="analytics" class="dash">
+  <section id="analytics" class="dash creator-only">
     <h2>Analytics</h2>
     <p class="sub">What earns, when it earns, and which platform sends the viewers who pay.</p>
     <div class="panel" style="margin-bottom:16px">
@@ -271,14 +274,14 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
     <div id="analyticsPosts"></div>
   </section>
 
-  <section id="adminPanel" class="dash" style="display:none">
+  <section id="adminPanel" class="dash creator-only" style="display:none">
     <h2>Admin</h2><p class="sub">All accounts on this platform. Admins can delete any post.</p>
     <div class="panel" style="overflow-x:auto"><table><thead><tr><th>User</th><th>Email</th><th>Posts</th><th>Views</th><th>Earned</th><th>Role</th></tr></thead><tbody id="adminUsers"></tbody></table></div>
     <h3 style="margin:18px 0 8px">Payouts to send</h3>
     <div class="panel" id="adminPayouts"><p class="sub">No payouts yet.</p></div>
   </section>
 
-  <section id="earnings" class="dash">
+  <section id="earnings" class="dash creator-only">
     <h2>Earnings ledger</h2><p class="sub">Every paid view, in order. This is your proof-of-views record.</p>
     <div class="panel" style="overflow-x:auto">
       <table><thead><tr><th>Time</th><th>Post</th><th>Category</th><th>Rate/view</th><th>Earned</th></tr></thead>
@@ -315,7 +318,7 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
 <div class="modal" id="viewModal"><div class="mbox">
   <img id="mImg" alt="">
   <video id="mVideo" controls playsinline muted preload="metadata" style="display:none;width:100%"></video>
-  <p id="watchHint" style="display:none;padding:10px 20px 0;color:#7bf1a8;font-weight:700;font-size:14px"></p>
+  <p id="watchHint" style="display:none;padding:10px 20px 0;color:#047857;font-weight:700;font-size:14px"></p>
   <div class="mpad">
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3 id="mTitle" style="font-size:20px"></h3><button class="btn ghost sm" onclick="closeModal()">✕</button></div>
     <p id="mDesc" style="color:var(--muted);margin-top:8px"></p>
@@ -382,7 +385,7 @@ code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:.92e
   <div id="authEmailWrap" style="display:none"><label>Email</label><input id="aEmail" type="email" placeholder="you@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')doAuth()"></div>
   <label>Password</label><input id="aPassword" type="password" placeholder="8+ characters" autocomplete="current-password" onkeydown="if(event.key==='Enter')doAuth()">
   <div id="authConfirmWrap" style="display:none"><label>Repeat password</label><input id="aPassword2" type="password" placeholder="Repeat it exactly" autocomplete="new-password" onkeydown="if(event.key==='Enter')doAuth()"></div>
-  <p id="authErr" style="color:#f87171;font-weight:700;font-size:14px;margin-top:10px;min-height:20px"></p>
+  <p id="authErr" style="color:#dc2626;font-weight:700;font-size:14px;margin-top:10px;min-height:20px"></p>
   <button class="btn" id="authSubmit" style="width:100%;margin-top:6px" onclick="doAuth()">Log in</button>
   <p style="color:var(--muted);font-size:15px;margin-top:10px" id="authNote">Your earnings, posts and payout info are private to your account. The first account created becomes admin and inherits the existing content.</p>
 </div></div></div>
@@ -461,7 +464,7 @@ async function loadAuth(){
   updateAuthUI();
 }
 function updateAuthUI(){
-  const logged = !!currentUser;
+  const logged = !!currentUser; document.body.classList.toggle('logged-in',logged);
   $('loginBtn').style.display = logged?'none':''; $('signupBtn').style.display = logged?'none':'';
   $('logoutBtn').style.display = logged?'':'none';
   $('bellBtn').style.display = logged?'':'none';
@@ -509,9 +512,9 @@ async function logout(){ try{ await api('/api/auth/logout',{method:'POST', body:
 async function renderAdmin(){
   if(!currentUser || !currentUser.is_admin) return;
   try{ const users=await api('/api/admin/users');
-    $('adminUsers').innerHTML=users.map(u=>`<tr><td><b>@${esc(u.username)}</b></td><td>${esc(u.email)}</td><td>${u.posts}</td><td>${(+u.views).toLocaleString()}</td><td style="color:#4ade80;font-weight:700">${money(u.earned)}</td><td>${u.is_admin?'🛡️ Admin':'Creator'}</td></tr>`).join('');
+    $('adminUsers').innerHTML=users.map(u=>`<tr><td><b>@${esc(u.username)}</b></td><td>${esc(u.email)}</td><td>${u.posts}</td><td>${(+u.views).toLocaleString()}</td><td style="color:#047857;font-weight:700">${money(u.earned)}</td><td>${u.is_admin?'🛡️ Admin':'Creator'}</td></tr>`).join('');
     try{ const ps=await api('/api/payouts?all=1');
-      $('adminPayouts').innerHTML=ps.length?ps.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)">#${x.id} ${money(x.amount)} via ${esc(x.method||'')} — <b style="color:#4ade80">${esc(x.status||'')}</b>${x.coin&&x.crypto_amount?` <span>${x.crypto_amount} ${esc(x.coin)} to ${esc(x.wallet||'')}</span>`:''} ${String(x.status||'').startsWith('requested')?`<button class="btn gold sm" onclick="markSent(${x.id})">I've sent it — add tx hash</button>`:''}${x.status==='confirming'?` <button class="btn gold sm" onclick="markConfirmed(${x.id})">Mark confirmed</button>`:''}</div>`).join(''):'<p class="sub">No payouts yet.</p>';
+      $('adminPayouts').innerHTML=ps.length?ps.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)">#${x.id} ${money(x.amount)} via ${esc(x.method||'')} — <b style="color:#047857">${esc(x.status||'')}</b>${x.coin&&x.crypto_amount?` <span>${x.crypto_amount} ${esc(x.coin)} to ${esc(x.wallet||'')}</span>`:''} ${String(x.status||'').startsWith('requested')?`<button class="btn gold sm" onclick="markSent(${x.id})">I've sent it — add tx hash</button>`:''}${x.status==='confirming'?` <button class="btn gold sm" onclick="markConfirmed(${x.id})">Mark confirmed</button>`:''}</div>`).join(''):'<p class="sub">No payouts yet.</p>';
     }catch(e){ $('adminPayouts').innerHTML='<p class="sub">Could not load payouts.</p>'; }
   }catch(e){}
 }
@@ -584,7 +587,7 @@ function renderPayouts(){
     }else if(x.provider_status){
       extra=` <small>(${esc(x.provider_status)}${x.provider_id?` • ${esc(x.provider_id)}`:''})</small>`;
     }
-    return `<div style="padding:8px 0;border-bottom:1px solid var(--line)">#${x.id} ${money(x.amount)} via ${esc(x.method||'')} — <b style="color:#4ade80">${esc(x.status||'')}</b>${x.coin&&x.crypto_amount?` <span>${x.crypto_amount} ${esc(x.coin)}</span>`:''}${extra}</div>`;
+    return `<div style="padding:8px 0;border-bottom:1px solid var(--line)">#${x.id} ${money(x.amount)} via ${esc(x.method||'')} — <b style="color:#047857">${esc(x.status||'')}</b>${x.coin&&x.crypto_amount?` <span>${x.crypto_amount} ${esc(x.coin)}</span>`:''}${extra}</div>`;
   }).join('');
   tickTimers();
 }
@@ -654,8 +657,8 @@ function renderAnalytics(){
   const max=Math.max(...days.map(d=>d.earned),0.01), any=days.some(d=>d.earned>0);
   chart.innerHTML = days.map(d=>`
     <div title="${d.k}: ${money(d.earned)} (${d.views} views)" style="flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">
-      <div style="font-size:12px;font-weight:800;color:#4ade80">${d.earned>0?money(d.earned).replace('.00',''):''}</div>
-      <div style="width:100%;max-width:44px;height:${Math.max(3,d.earned/max*100)}px;min-height:4px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#4ade80,#16a34a)"></div>
+      <div style="font-size:12px;font-weight:800;color:#047857">${d.earned>0?money(d.earned).replace('.00',''):''}</div>
+      <div style="width:100%;max-width:44px;height:${Math.max(3,d.earned/max*100)}px;min-height:4px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#047857,#16a34a)"></div>
       <div style="font-size:13px;font-weight:700;color:var(--muted);margin-top:5px">${d.label} ${d.num}</div>
     </div>`).join('');
   empty.style.display = any ? 'none' : '';
@@ -669,7 +672,7 @@ function renderAnalytics(){
     return `<div class="panel" style="margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
         <b style="font-size:17px">${x.kind==='video'?'🎬':'🖼️'} ${esc(x.title)} ${bestEarned>0 && +x.earned===bestEarned?'🏆':''}</b>
-        <span style="color:#4ade80;font-weight:900;font-size:19px">${money(x.earned)}</span>
+        <span style="color:#047857;font-weight:900;font-size:19px">${money(x.earned)}</span>
       </div>
       <p style="color:var(--muted);font-size:15px;margin-top:4px">👀 ${(+x.views).toLocaleString()} views • ❤️ ${x.likes||0} • 💬 ${x.comments||0}${x.kind==='sponsor'?` • 🖱️ ${x.clicks||0} clicks`:''}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${srcs||'<span style="color:var(--muted);font-size:14px">No views yet</span>'}</div>
@@ -826,7 +829,7 @@ function fillMethodSelects(){
   $('payGrid').innerHTML = cryptoOnly.map(m=>`
     <button class="guide" style="text-align:left;cursor:pointer;font-family:inherit;color:inherit" onclick="pickMethod('${m.id}')">
       <div style="font-size:30px">${m.icon}</div><h3>${m.name}</h3>
-      <p>${m.hint} • <b style="color:#4ade80">${m.speed}</b></p>
+      <p>${m.hint} • <b style="color:#047857">${m.speed}</b></p>
       <p style="color:var(--gold);font-weight:700;font-size:14px;margin-top:6px">Use this way to pay →</p>
     </button>`).join('');
 }

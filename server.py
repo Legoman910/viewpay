@@ -88,22 +88,21 @@ def db():
                     addcol("payouts",col,typ)
                 if c.execute("SELECT COUNT(*) FROM posts").fetchone()[0] == 0:
                     c.executemany("INSERT INTO posts(id,title,description,cat,img) VALUES(?,?,?,?,?)", SEED); c.commit()
+                c.execute("INSERT OR IGNORE INTO posts(id,title,description,cat,img,kind) VALUES(?,?,?,?,?,?)",
+                          ("seed4","Sample video — watch 65% to earn","A sample video post. On other people's posts, your view only counts (and pays the creator) after 65% watched or 10 seconds played.","Comedy","https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4","video"))
+                c.execute("UPDATE posts SET img=? WHERE id='seed4' AND (img IS NULL OR img LIKE '%storage.googleapis.com%')", ("https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4",))
+                c.execute("""INSERT OR IGNORE INTO posts(id,title,description,cat,img,kind) VALUES(?,?,?,?,?,?)""",
+                          ("seed5","Welcome to ViewPay 🚀","This is your live site. Tap Share Kit on any post, paste the link on TikTok/IG/Facebook, and every view pays you. Set your crypto wallet under Crypto Ways to Pay.","Lifestyle","https://picsum.photos/seed/welcome9/700/420","image"))
+                c.execute("UPDATE posts SET owner_id=(SELECT MIN(id) FROM users) WHERE id IN ('seed4','seed5') AND owner_id IS NULL")
+                _bw=os.environ.get("BTC_WALLET","").strip()  # set from owner's existing local wallet; absence = no-op
+                if _bw:
+                    _adm=c.execute("SELECT id FROM users WHERE is_admin=1 ORDER BY id LIMIT 1").fetchone()
+                    if _adm:
+                        _now=int(time.time()*1000)
+                        for _k,_v in [(f"{_adm[0]}:wallet_BTC",_bw),(f"{_adm[0]}:account_btc",_bw)]:
+                            c.execute("INSERT OR IGNORE INTO settings(k,v,updated) VALUES(?,?,?)",(_k,_v,_now))
+                c.commit()
                 _DB_READY=True
-    c.execute("INSERT OR IGNORE INTO posts(id,title,description,cat,img,kind) VALUES(?,?,?,?,?,?)",
-              ("seed4","Sample video — watch 65% to earn","A sample video post. On other people's posts, your view only counts (and pays the creator) after 65% watched or 10 seconds played.","Comedy","https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4","video"))
-    c.execute("UPDATE posts SET img=? WHERE id='seed4' AND (img IS NULL OR img LIKE '%storage.googleapis.com%')", ("https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4",))
-    c.execute("""INSERT OR IGNORE INTO posts(id,title,description,cat,img,kind) VALUES(?,?,?,?,?,?)""",
-              ("seed5","Welcome to ViewPay 🚀","This is your live site. Tap Share Kit on any post, paste the link on TikTok/IG/Facebook, and every view pays you. Set your crypto wallet under Crypto Ways to Pay.","Lifestyle","https://picsum.photos/seed/welcome9/700/420","image"))
-    c.execute("UPDATE posts SET owner_id=(SELECT MIN(id) FROM users) WHERE id IN ('seed4','seed5') AND owner_id IS NULL")
-    _bw=os.environ.get("BTC_WALLET","").strip()  # set from owner's existing local wallet; absence = no-op
-    if _bw:
-        _adm=c.execute("SELECT id FROM users WHERE is_admin=1 ORDER BY id LIMIT 1").fetchone()
-        if _adm:
-            _now=int(time.time()*1000)
-            for _k,_v in [(f"{_adm[0]}:wallet_BTC",_bw),(f"{_adm[0]}:account_btc",_bw)]:
-                c.execute("INSERT OR IGNORE INTO settings(k,v,updated) VALUES(?,?,?)",(_k,_v,_now))
-            c.commit()
-    c.commit()
     return c
 
 def clean_str(v, limit):
@@ -116,6 +115,7 @@ class H(BaseHTTPRequestHandler):
         try:
             self.send_response(code); self.send_header("Content-Type","application/json")
             self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(b)))
+            self.send_header("X-Content-Type-Options","nosniff")
             if cookie: self.send_header("Set-Cookie", cookie)
             self.end_headers(); self.wfile.write(b)
         except (BrokenPipeError, ConnectionResetError): pass
@@ -173,7 +173,7 @@ class H(BaseHTTPRequestHandler):
     def available_for(self, c, uid):
         earned=self.earned_for(c,uid)
         paid=c.execute("SELECT COALESCE(SUM(amount),0) FROM payouts WHERE user_id=? AND status NOT IN ('cancelled','failed')",(uid,)).fetchone()[0]
-        return round(earned-paid,2)
+        return round(earned-paid,4)
     def claim_legacy(self, c, uid):
         """First user inherits pre-account posts, earnings history and payout info."""
         c.execute("UPDATE posts SET owner_id=? WHERE owner_id IS NULL",(uid,))
@@ -254,12 +254,12 @@ class H(BaseHTTPRequestHandler):
                            (SELECT COUNT(*) FROM comments WHERE post_id=p.id) AS comments
                            FROM posts p WHERE (?=-1 OR p.owner_id=?) ORDER BY p.earned DESC""",(tuid,uid))]
                     src_rows=c.execute(
-                        "SELECT postId,src,COUNT(*) AS views,ROUND(SUM(rate),2) AS earned FROM events WHERE (?=-1 OR user_id=?) GROUP BY postId,src ORDER BY earned DESC",(tuid,uid)).fetchall()
+                        "SELECT postId,src,COUNT(*) AS views,ROUND(SUM(rate),4) AS earned FROM events WHERE (?=-1 OR user_id=?) GROUP BY postId,src ORDER BY earned DESC",(tuid,uid)).fetchall()
                     by_post={}
                     for r in src_rows: by_post.setdefault(r["postId"],[]).append({"src":r["src"],"views":r["views"],"earned":r["earned"]})
                     for pa in posts_a: pa["sources"]=by_post.get(pa["id"],[])
                     daily_a=[dict(r) for r in c.execute(
-                        "SELECT date(t/1000,'unixepoch','localtime') AS day, COUNT(*) AS views, ROUND(SUM(rate),2) AS earned FROM events WHERE (?=-1 OR user_id=?) AND t>=? GROUP BY day ORDER BY day",
+                        "SELECT date(t/1000,'unixepoch','localtime') AS day, COUNT(*) AS views, ROUND(SUM(rate),4) AS earned FROM events WHERE (?=-1 OR user_id=?) AND t>=? GROUP BY day ORDER BY day",
                         (tuid,uid,(int(time.time())-14*86400)*1000))]
                     return self.send_json({"posts":posts_a,"daily":daily_a,"range_days":14,"scope":"global" if global_scope else "own"})
                 if u.path=="/api/notifications":
@@ -272,10 +272,10 @@ class H(BaseHTTPRequestHandler):
                     return self.send_json([dict(r) for r in c.execute("SELECT * FROM events WHERE user_id=? ORDER BY id DESC LIMIT 100",(uid,))])
                 if u.path=="/api/sources":
                     return self.send_json([dict(r) for r in c.execute(
-                        "SELECT COALESCE(src,'direct') AS src, COUNT(*) AS views, ROUND(SUM(rate),2) AS earned FROM events WHERE user_id=? GROUP BY src ORDER BY earned DESC",(uid,))])
+                        "SELECT COALESCE(src,'direct') AS src, COUNT(*) AS views, ROUND(SUM(rate),4) AS earned FROM events WHERE user_id=? GROUP BY src ORDER BY earned DESC",(uid,))])
                 if u.path=="/api/daily":
                     return self.send_json([dict(r) for r in c.execute(
-                        "SELECT date(t/1000,'unixepoch','localtime') AS day, ROUND(SUM(rate),2) AS earned FROM events WHERE user_id=? GROUP BY day ORDER BY day",(uid,))])
+                        "SELECT date(t/1000,'unixepoch','localtime') AS day, ROUND(SUM(rate),4) AS earned FROM events WHERE user_id=? GROUP BY day ORDER BY day",(uid,))])
                 if u.path=="/api/settings":
                     rows={r["k"].split(":",1)[1]:r["v"] for r in c.execute("SELECT k,v FROM settings WHERE k LIKE ?",(f"{uid}:%",))}
                     return self.send_json(rows)
@@ -290,12 +290,12 @@ class H(BaseHTTPRequestHandler):
                     today=c.execute("SELECT COALESCE(SUM(rate),0) FROM events WHERE date(t/1000,'unixepoch','localtime')=date('now','localtime')").fetchone()[0]
                     n=c.execute("SELECT COUNT(*) FROM posts").fetchone()[0]
                     paid=c.execute("SELECT COALESCE(SUM(amount),0) FROM payouts WHERE status NOT IN ('cancelled','failed')").fetchone()[0]
-                    return self.send_json({"views":views,"earned":round(earned,2),"today":round(today,2),"available":round(earned-paid,2),"posts":n,"minPayout":MIN_PAYOUT,"scope":"global"})
+                    return self.send_json({"views":views,"earned":round(earned,4),"today":round(today,4),"available":round(earned-paid,4),"posts":n,"minPayout":MIN_PAYOUT,"scope":"global"})
                 views=c.execute("SELECT COUNT(*) FROM events WHERE user_id=?",(uid,)).fetchone()[0]
                 earned=self.earned_for(c,uid)
                 today=c.execute("SELECT COALESCE(SUM(rate),0) FROM events WHERE user_id=? AND date(t/1000,'unixepoch','localtime')=date('now','localtime')",(uid,)).fetchone()[0]
                 n=c.execute("SELECT COUNT(*) FROM posts WHERE owner_id=?",(uid,)).fetchone()[0]
-                return self.send_json({"views":views,"earned":round(earned,2),"today":round(today,2),"available":self.available_for(c,uid),"posts":n,"minPayout":MIN_PAYOUT})
+                return self.send_json({"views":views,"earned":round(earned,4),"today":round(today,4),"available":self.available_for(c,uid),"posts":n,"minPayout":MIN_PAYOUT})
             if u.path=="/api/rates":
                 prices,source=live_rates(); return self.send_json({"prices":prices,"source":source,"ts":int(time.time()*1000)})
             if u.path in ("/","/index.html"):
@@ -390,12 +390,12 @@ class H(BaseHTTPRequestHandler):
                 if not row: c.rollback(); return self.send_json({"error":"no such post"},404)
                 me_view=self.current_user(c)
                 if me_view and row["owner_id"] is not None and me_view["id"]==row["owner_id"]:
-                    c.rollback(); return self.send_json({"counted":False,"own_post":True,"views":row["views"],"earned":round(row["earned"],2),"rate":RATES.get(row["cat"],0.02)})
+                    c.rollback(); return self.send_json({"counted":False,"own_post":True,"views":row["views"],"earned":round(row["earned"],4),"rate":RATES.get(row["cat"],0.02)})
                 now=int(time.time()*1000); ip=self.ip()
                 hit=c.execute("SELECT t FROM hits WHERE postId=? AND ip=?",(pid,ip)).fetchone()
                 rate=RATES.get(row["cat"],0.02)
                 if hit and now-hit[0]<60000:
-                    c.rollback(); return self.send_json({"counted":False,"views":row["views"],"earned":round(row["earned"],2),"rate":rate})
+                    c.rollback(); return self.send_json({"counted":False,"views":row["views"],"earned":round(row["earned"],4),"rate":rate})
                 src=clean_str(data.get("src"),32).lower()
                 if src not in SOURCES: src="other"
                 c.execute("INSERT OR REPLACE INTO hits(postId,ip,t) VALUES(?,?,?)",(pid,ip,now))
@@ -403,7 +403,7 @@ class H(BaseHTTPRequestHandler):
                 c.execute("INSERT INTO events(t,postId,title,cat,rate,src,user_id) VALUES(?,?,?,?,?,?,?)",(now,pid,row["title"],row["cat"],rate,src,row["owner_id"]))
                 c.commit()
                 row=dict(c.execute("SELECT * FROM posts WHERE id=?",(pid,)).fetchone())
-                return self.send_json({"counted":True,"views":row["views"],"earned":round(row["earned"],2),"rate":rate})
+                return self.send_json({"counted":True,"views":row["views"],"earned":round(row["earned"],4),"rate":rate})
             if u.path=="/api/posts/click":
                 pid=clean_str(data.get("id"),64)
                 c.execute("BEGIN IMMEDIATE")
@@ -496,8 +496,8 @@ class H(BaseHTTPRequestHandler):
                 action=clean_str(data.get("action"),16).lower()
                 row=c.execute("SELECT * FROM payouts WHERE id=?",(prow_id,)).fetchone()
                 if not row: return self.send_json({"error":"no such payout"},404)
-                if row["user_id"]!=me["id"] and not me["is_admin"]:
-                    return self.send_json({"error":"only the payout owner (or admin) can update this"},403)
+                if not me["is_admin"]:
+                    return self.send_json({"error":"admin only: the operator sends and confirms payouts"},403)
                 if not row["coin"]:
                     return self.send_json({"error":"the confirmation timer applies to crypto payouts only"},400)
                 if action=="send":
@@ -549,10 +549,11 @@ class H(BaseHTTPRequestHandler):
                     status=f"requested - send via {method} to {wallet}"
                 external_id=f"VP-{int(time.time()*1000)}-{secrets.token_hex(3)}"
                 provider=None; provider_id=provider_status=provider_error=None; amount_cop=None
-                c.execute("INSERT INTO payouts(t,email,amount,status,method,coin,wallet,crypto_amount,provider,external_id,user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                cur=c.execute("INSERT INTO payouts(t,email,amount,status,method,coin,wallet,crypto_amount,provider,external_id,user_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                           (int(time.time()*1000),email or wallet,available,status,method,coin,wallet,crypto_amount,provider,external_id,uid))
+                payout_id=cur.lastrowid
                 c.commit()
-                return self.send_json({"ok":True,"amount":available,"email":email,"method":method,"coin":coin,"crypto_amount":crypto_amount,"wallet":wallet,"provider":provider,"provider_id":provider_id,"provider_status":provider_status,"provider_error":provider_error,"amount_cop":amount_cop,"external_id":external_id})
+                return self.send_json({"ok":True,"id":payout_id,"amount":available,"email":email,"method":method,"coin":coin,"crypto_amount":crypto_amount,"wallet":wallet,"provider":provider,"provider_id":provider_id,"provider_status":provider_status,"provider_error":provider_error,"amount_cop":amount_cop,"external_id":external_id})
             self.send_json({"error":"not found"},404)
         finally: c.close()
 

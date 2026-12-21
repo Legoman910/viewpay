@@ -115,7 +115,7 @@ class ViewPayTests(unittest.TestCase):
         code, posts = self.anon.get("/api/posts")
         self.assertEqual(code, 200)
         ids = {p["id"] for p in posts}
-        self.assertTrue({"seed1", "seed2", "seed3"} <= ids)
+        self.assertTrue({"seed1", "seed2", "seed3", "seed4", "seed5"} <= ids)
 
     def test_03_stats_requires_login(self):
         code, _ = self.anon.get("/api/stats")
@@ -250,6 +250,7 @@ class ViewPayTests(unittest.TestCase):
         db.close()
         code, body = self.bob.post("/api/withdraw", {"method": "btc"})
         self.assertEqual(code, 200, body)
+        type(self).payout_id = body["id"]
         self.assertEqual(body["amount"], 1.0)
         self.assertGreater(body["crypto_amount"], 0)
         code, body = self.bob.post("/api/withdraw", {"method": "btc"})
@@ -276,6 +277,23 @@ class ViewPayTests(unittest.TestCase):
         self.assertEqual(code, 200)
         code, posts = self.anon.get("/api/posts?q=Sponsored")
         self.assertEqual(posts, [])
+
+    def test_21_payout_action_admin_only(self):
+        pid = type(self).payout_id
+        tx = "a" * 64
+        code, _ = self.bob.post("/api/payouts/action",
+                                {"id": pid, "action": "send", "tx_hash": tx})
+        self.assertEqual(code, 403)  # payout owner cannot fake-send their own payout
+        code, body = self.admin.post("/api/payouts/action",
+                                     {"id": pid, "action": "send", "tx_hash": tx})
+        self.assertEqual((code, body["status"]), (200, "confirming"))
+        code, _ = self.bob.post("/api/payouts/action", {"id": pid, "action": "confirm"})
+        self.assertEqual(code, 403)
+        code, body = self.admin.post("/api/payouts/action", {"id": pid, "action": "confirm"})
+        self.assertEqual((code, body["status"]), (200, "confirmed"))
+        code, _ = self.admin.post("/api/payouts/action",
+                                  {"id": pid, "action": "send", "tx_hash": tx})
+        self.assertEqual(code, 400)  # already sent
 
     def test_20_logout_revokes_session(self):
         c = Client(self.base)
